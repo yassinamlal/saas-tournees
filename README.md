@@ -1,0 +1,128 @@
+# SaaS de tournées de livraison
+
+Projet de départ : infrastructure locale, backend Spring Boot (monolithe modulaire) et CI.
+Il couvre le « squelette qui marche » : une commande saisie par le gérant devient un arrêt
+que le chauffeur voit dans sa tournée du jour, puis valide avec une preuve.
+
+## Contenu
+
+```
+.
+├── infra/
+│   ├── docker-compose.yml          PostgreSQL (pgvector), Kafka (KRaft), Kafka UI, Keycloak, MinIO, Redis
+│   └── keycloak/tournees-realm.json  realm, rôles, clients et comptes de démo
+├── backend/                        Java 21, Spring Boot 3.5, Spring Modulith
+│   └── src/main/java/com/tournees/
+│       ├── tenants/                entreprises clientes, utilisateurs, chauffeurs
+│       ├── commandes/              clients livrés et commandes
+│       ├── tournees/               tournées, arrêts, preuves, incidents
+│       └── shared/security/        sécurité JWT (Keycloak)
+├── web/                            back-office Angular (phase 2)
+├── mobile/                         app chauffeur Kotlin Multiplatform (phase 4)
+└── .github/workflows/backend.yml   build + tests à chaque push
+```
+
+## Prérequis
+
+- Java 21 et Maven 3.9
+- Docker Desktop (ou Docker Engine + Compose)
+- `jq` pour les exemples curl (facultatif)
+
+## Démarrer
+
+```bash
+# 1. Infrastructure locale
+cd infra
+docker compose up -d
+
+# 2. Backend (dans un autre terminal)
+cd backend
+mvn spring-boot:run
+```
+
+| Service | URL | Identifiants |
+| --- | --- | --- |
+| API + Swagger UI | http://localhost:8080/swagger-ui.html | jeton JWT |
+| Keycloak (admin) | http://localhost:8081 | admin / admin |
+| Kafka UI | http://localhost:8090 | — |
+| MinIO (console) | http://localhost:9001 | tournees / tournees-secret |
+| PostgreSQL | localhost:5432, base `tournees` | tournees / tournees |
+
+Comptes de démo (realm `tournees`) : `gerant@demo.fr` / `demo` et `chauffeur@demo.fr` / `demo`.
+
+## Essayer le parcours complet avec curl
+
+```bash
+KC=http://localhost:8081/realms/tournees/protocol/openid-connect/token
+API=http://localhost:8080/api
+
+GERANT=$(curl -s $KC -d grant_type=password -d client_id=dev-cli \
+  -d username=gerant@demo.fr -d password=demo | jq -r .access_token)
+CHAUFFEUR=$(curl -s $KC -d grant_type=password -d client_id=dev-cli \
+  -d username=chauffeur@demo.fr -d password=demo | jq -r .access_token)
+AUJOURDHUI=$(date +%F)
+
+# Le gérant crée une commande
+COMMANDE=$(curl -s -X POST $API/commandes -H "Authorization: Bearer $GERANT" \
+  -H "Content-Type: application/json" \
+  -d "{\"clientNom\":\"Restaurant Le Midi\",\"adresse\":\"12 rue de la Paix, Paris\",
+       \"dateLivraison\":\"$AUJOURDHUI\",\"debutCreneau\":\"08:00\",\"finCreneau\":\"10:00\"}" | jq -r .id)
+
+# Il crée la tournée du chauffeur de démo
+curl -s -X POST $API/tournees -H "Authorization: Bearer $GERANT" \
+  -H "Content-Type: application/json" \
+  -d "{\"date\":\"$AUJOURDHUI\",\"chauffeurId\":\"33333333-3333-3333-3333-333333333333\",
+       \"vehiculeId\":\"44444444-4444-4444-4444-444444444444\",\"commandeIds\":[\"$COMMANDE\"]}" | jq
+
+# Le chauffeur voit sa tournée et valide le premier arrêt
+ARRET=$(curl -s $API/chauffeurs/moi/tournee-du-jour -H "Authorization: Bearer $CHAUFFEUR" | jq -r '.arrets[0].id')
+curl -s -X POST $API/arrets/$ARRET/livrer -H "Authorization: Bearer $CHAUFFEUR" \
+  -H "Content-Type: application/json" \
+  -d '{"signatureCle":"signatures/demo.png","nomReceptionnaire":"Paul"}' | jq
+```
+
+Ouvre ensuite Kafka UI : les topics `orders.created`, `routes.planned` et `delivery.events`
+contiennent les événements publiés.
+
+## Tests
+
+```bash
+cd backend
+mvn verify
+```
+
+- `ModularityTest` vérifie que les modules respectent leurs frontières et génère leur
+  documentation dans `target/spring-modulith-docs` (sans Docker).
+- `TourneeFlowTest` joue le parcours complet sur un vrai PostgreSQL et un vrai Kafka
+  démarrés par Testcontainers (Docker requis).
+
+## Choix techniques à connaître
+
+- **Multi-tenant** : le tenant n'est jamais lu dans la requête. `CurrentTenant` le déduit de
+  l'identifiant du jeton (`sub`) grâce à la table `app_user`, et chaque requête filtre par
+  `tenant_id`. Les identifiants des utilisateurs Keycloak de démo sont fixés dans le realm et
+  dans la migration `V1` pour correspondre.
+- **Événements** : les services publient des événements Spring ; Spring Modulith les enregistre
+  dans sa table `event_publication` (pattern outbox) dans la même transaction, puis les envoie
+  dans Kafka grâce à `@Externalized`. Un événement n'est ni perdu ni publié pour une
+  transaction annulée.
+- **Modules** : une classe à la racine d'un module (`commandes/CommandeService`) est son API ;
+  un sous-package (`commandes/web`) est interne. `ModularityTest` échoue si un module accède
+  aux classes internes d'un autre.
+- **Livraison idempotente** : valider deux fois le même arrêt renvoie le même résultat, sans
+  doublon, pour supporter les renvois de l'app hors ligne.
+- **Client `dev-cli`** : il autorise la connexion par mot de passe pour curl et Postman.
+  À supprimer avant toute mise en production.
+
+## Versions
+
+Le projet utilise Spring Boot 3.5.6, Spring Modulith 1.4.1 et springdoc 2.8.6. Vérifie les
+dernières versions compatibles sur https://start.spring.io avant de commencer ; une montée
+vers Spring Boot 4 demandera d'adapter quelques dépendances.
+
+## Prochaines étapes (feuille de route)
+
+1. Semaine 1 : faire tourner ce projet, pousser sur GitHub, vérifier que la CI est verte,
+   et tester le prototype GPS sur téléphone.
+2. Semaines 3–4 : import CSV et import IA des commandes, back-office Angular.
+3. Semaines 5–6 : optimisation Timefold + OSRM (ajouter `osrm` au docker-compose).

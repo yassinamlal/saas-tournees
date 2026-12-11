@@ -1,0 +1,26 @@
+# Java / Maven
+target/
+*.class
+*.log
+
+# Gradle / Kotlin Multiplatform
+.gradle/
+build/
+local.properties
+.kotlin/
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Secrets
+.env
+*.keystore
+*.jks

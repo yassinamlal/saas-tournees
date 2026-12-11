@@ -1,0 +1,47 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: tournees-backend
+
+  datasource:
+    url: jdbc:postgresql://localhost:5433/tournees
+    username: tournees
+    password: tournees
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Le schéma est géré par Flyway (src/main/resources/db/migration)
+      ddl-auto: none
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8081/realms/tournees
+
+  modulith:
+    events:
+      # Table de publication des événements (pattern outbox) créée par Spring Modulith
+      jdbc:
+        schema-initialization:
+          enabled: true
+      republish-outstanding-events-on-restart: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,modulith
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
