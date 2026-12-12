@@ -75,6 +75,12 @@ class TourneeFlowTest {
             .andExpect(jsonPath("$.arrets[0].statut").value("PLANIFIE"))
             .andReturn().getResponse().getContentAsString();
         String arretId = JsonPath.read(reponseTournee, "$.arrets[0].id");
+        String tourneeId = JsonPath.read(reponseTournee, "$.id");
+
+        // Elle apparaît dans la liste des tournées du jour du back-office
+        mvc.perform(get("/api/tournees").param("date", aujourdHui).with(gerant()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.id == '%s')].progression".formatted(tourneeId)).value("0/1"));
 
         // 3. Le chauffeur voit sa tournée
         mvc.perform(get("/api/chauffeurs/moi/tournee-du-jour").with(chauffeur()))

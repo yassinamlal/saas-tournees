@@ -17,7 +17,7 @@ que le chauffeur voit dans sa tournée du jour, puis valide avec une preuve.
 │       ├── commandes/              clients livrés et commandes
 │       ├── tournees/               tournées, arrêts, preuves, incidents
 │       └── shared/security/        sécurité JWT (Keycloak)
-├── web/                            back-office Angular (phase 2)
+├── web/                            back-office Angular 21 (voir web/README.md)
 ├── mobile/                         app chauffeur Kotlin Multiplatform (phase 4)
 └── .github/workflows/backend.yml   build + tests à chaque push
 ```
@@ -38,10 +38,16 @@ docker compose up -d
 # 2. Backend (dans un autre terminal)
 cd backend
 mvn spring-boot:run
+
+# 3. Back-office (dans un troisième terminal) : http://localhost:4200
+cd web
+npm install
+npm start
 ```
 
 | Service | URL | Identifiants |
 | --- | --- | --- |
+| Back-office | http://localhost:4200 | gerant@demo.fr / demo |
 | API + Swagger UI | http://localhost:8080/swagger-ui.html | jeton JWT |
 | Keycloak (admin) | http://localhost:8081 | admin / admin |
 | Kafka UI | http://localhost:8090 | — |
@@ -155,5 +161,5 @@ vers Spring Boot 4 demandera d'adapter quelques dépendances.
 
 1. Semaine 1 : faire tourner ce projet, pousser sur GitHub, vérifier que la CI est verte,
    et tester le prototype GPS sur téléphone.
-2. Semaines 3–4 : import CSV ✅ et import IA ✅ des commandes, back-office Angular.
+2. Semaines 3–4 : import CSV ✅ et import IA ✅ des commandes, back-office Angular ✅.
 3. Semaines 5–6 : optimisation Timefold + OSRM (ajouter `osrm` au docker-compose).

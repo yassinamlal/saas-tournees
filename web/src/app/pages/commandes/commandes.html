@@ -1,0 +1,90 @@
+<h1>Commandes</h1>
+
+<div class="barre">
+  <label>
+    Date de livraison
+    <input type="date" [ngModel]="date()" (ngModelChange)="changerDate($event)" />
+  </label>
+  <button type="button" class="principal" (click)="ouvrirFormulaire()">Nouvelle commande</button>
+  <a routerLink="/import-csv">Importer un CSV</a>
+  <a routerLink="/import-ia">Importer un e-mail ou un PDF</a>
+</div>
+
+@if (formulaireOuvert()) {
+  <form class="carte formulaire" #f="ngForm" (ngSubmit)="creer()">
+    <h2>Nouvelle commande</h2>
+    <div class="grille">
+      <label class="large">
+        Client *
+        <input name="clientNom" [(ngModel)]="nouvelle.clientNom" required maxlength="200" />
+      </label>
+      <label class="large">
+        Adresse de livraison *
+        <input name="adresse" [(ngModel)]="nouvelle.adresse" required maxlength="500" />
+      </label>
+      <label>
+        Date *
+        <input type="date" name="dateLivraison" [(ngModel)]="nouvelle.dateLivraison" required />
+      </label>
+      <label>
+        Début du créneau
+        <input type="time" name="debutCreneau" [(ngModel)]="nouvelle.debutCreneau" />
+      </label>
+      <label>
+        Fin du créneau
+        <input type="time" name="finCreneau" [(ngModel)]="nouvelle.finCreneau" />
+      </label>
+      <label class="large">
+        Notes (produits, consignes)
+        <textarea name="notes" rows="2" [(ngModel)]="nouvelle.notes"></textarea>
+      </label>
+    </div>
+    @if (erreurFormulaire(); as e) {
+      <p class="alerte erreur">{{ e }}</p>
+    }
+    <div class="barre">
+      <button type="submit" class="principal" [disabled]="f.invalid || envoi()">Créer la commande</button>
+      <button type="button" (click)="formulaireOuvert.set(false)">Annuler</button>
+    </div>
+  </form>
+}
+
+@if (erreur(); as e) {
+  <p class="alerte erreur">{{ e }}</p>
+} @else if (chargement()) {
+  <p class="doux">Chargement…</p>
+} @else if (commandes().length === 0) {
+  <p class="vide">Aucune commande pour cette date.</p>
+} @else {
+  <p class="doux">{{ commandes().length }} commande(s)</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Client</th>
+        <th>Adresse</th>
+        <th>Créneau</th>
+        <th>Notes</th>
+        <th>Statut</th>
+        <th>Origine</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (c of commandes(); track c.id) {
+        <tr>
+          <td>{{ c.clientNom }}</td>
+          <td>{{ c.adresse }}</td>
+          <td class="nowrap">
+            @if (c.debutCreneau || c.finCreneau) {
+              {{ heure(c.debutCreneau) || '…' }} – {{ heure(c.finCreneau) || '…' }}
+            } @else {
+              <span class="doux">—</span>
+            }
+          </td>
+          <td>{{ c.notes }}</td>
+          <td><span class="pastille" [class]="'statut-' + c.statut">{{ statuts[c.statut] ?? c.statut }}</span></td>
+          <td><span class="doux">{{ sources[c.source] ?? c.source }}</span></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

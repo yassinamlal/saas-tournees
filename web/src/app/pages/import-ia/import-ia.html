@@ -1,0 +1,129 @@
+<h1>Import IA</h1>
+
+@if (rapport(); as r) {
+  <p class="alerte succes">
+    {{ r.importees }} commande(s) créée(s).
+    <a routerLink="/commandes">Voir les commandes</a> ·
+    <button type="button" class="lien" (click)="recommencer()">Importer un autre document</button>
+  </p>
+}
+
+@if (lignes() === null) {
+  <div class="carte">
+    <p class="doux">
+      Colle un e-mail ou un message, ou joins un bon de commande (PDF, photo, fichier texte).
+      L'IA propose les commandes ; tu les relis et les corriges avant de les créer.
+    </p>
+    <label>
+      Texte reçu
+      <textarea rows="9" [(ngModel)]="texte" placeholder="Bonjour, merci de nous livrer demain matin…"></textarea>
+    </label>
+    <div class="barre">
+      <label>
+        Fichier (PDF, image, .txt, .eml)
+        <input type="file" [accept]="typesAcceptes" (change)="choisir($event)" />
+      </label>
+      <button
+        type="button"
+        class="principal"
+        [disabled]="analyse() || (!texte.trim() && !fichier())"
+        (click)="analyser()"
+      >
+        {{ analyse() ? 'Analyse en cours…' : 'Analyser' }}
+      </button>
+    </div>
+    @if (analyse()) {
+      <p class="doux">L'analyse prend généralement de 10 à 30 secondes.</p>
+    }
+  </div>
+}
+
+@if (erreur(); as e) {
+  <p class="alerte erreur">{{ e }}</p>
+}
+
+@if (lignes(); as liste) {
+  @if (remarques().length > 0) {
+    <div class="alerte">
+      Remarques de l'IA :
+      <ul>
+        @for (r of remarques(); track $index) {
+          <li>{{ r }}</li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (liste.length === 0) {
+    <p class="vide">L'IA n'a trouvé aucune commande dans ce document.</p>
+  } @else {
+    <p class="doux">
+      {{ liste.length }} commande(s) proposée(s). Vérifie les points signalés, corrige si besoin, puis confirme.
+      Décoche une ligne pour ne pas la créer.
+    </p>
+
+    <div class="propositions">
+      @for (l of liste; track $index) {
+        <div class="carte proposition" [class.ecartee]="!l.garder" [class.bloquee]="l.garder && probleme(l)">
+          <div class="tete">
+            <label class="garder">
+              <input type="checkbox" [(ngModel)]="l.garder" (ngModelChange)="modifie()" />
+              Créer cette commande
+            </label>
+            @if (l.garder && probleme(l); as p) {
+              <span class="pastille bloquant">{{ p }}</span>
+            }
+          </div>
+          <div class="grille">
+            <label>
+              Client *
+              <input [(ngModel)]="l.clientNom" (ngModelChange)="modifie()" [class.invalide]="!l.clientNom.trim()" maxlength="200" />
+            </label>
+            <label class="large">
+              Adresse *
+              <input [(ngModel)]="l.adresse" (ngModelChange)="modifie()" [class.invalide]="!l.adresse.trim()" maxlength="500" />
+            </label>
+            <label>
+              Date *
+              <input type="date" [(ngModel)]="l.dateLivraison" (ngModelChange)="modifie()" [class.invalide]="!l.dateLivraison" />
+            </label>
+            <label>
+              Début
+              <input type="time" [(ngModel)]="l.debutCreneau" (ngModelChange)="modifie()" />
+            </label>
+            <label>
+              Fin
+              <input type="time" [(ngModel)]="l.finCreneau" (ngModelChange)="modifie()" />
+            </label>
+            <label class="pleine">
+              Notes
+              <textarea rows="2" [(ngModel)]="l.notes"></textarea>
+            </label>
+          </div>
+          @if (l.alertes.length > 0) {
+            <ul class="alertes">
+              @for (a of l.alertes; track $index) {
+                <li>{{ a }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <div class="barre actions">
+    <button
+      type="button"
+      class="principal"
+      [disabled]="confirmation() || gardees().length === 0 || bloquantes() > 0"
+      (click)="confirmer()"
+    >
+      {{ confirmation() ? 'Création…' : 'Créer ' + gardees().length + ' commande(s)' }}
+    </button>
+    <button type="button" (click)="recommencer()">Annuler</button>
+    @if (bloquantes() > 0) {
+      <span class="doux">{{ bloquantes() }} commande(s) à compléter avant de confirmer.</span>
+    }
+  </div>
+}

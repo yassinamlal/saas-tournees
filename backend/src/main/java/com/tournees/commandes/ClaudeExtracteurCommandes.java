@@ -106,7 +106,7 @@ class ClaudeExtracteurCommandes implements ExtracteurCommandes {
         try {
             reponse = client().beta().messages().create(params);
         } catch (UnauthorizedException e) {
-            throw new ImportIaException(503, "Clé de l'API Claude refusée : vérifie la configuration", e);
+            throw new ImportIaException(503, "Clé de l'API Claude absente ou refusée : définis ANTHROPIC_API_KEY ou lance « ant auth login »", e);
         } catch (RateLimitException e) {
             throw new ImportIaException(503, "L'IA est très sollicitée, réessaie dans une minute", e);
         } catch (AnthropicServiceException e) {

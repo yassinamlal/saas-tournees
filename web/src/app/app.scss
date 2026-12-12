@@ -1,0 +1,52 @@
+.entete {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--fond-entete);
+  color: #fff;
+
+  .marque {
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+
+  nav {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  nav a {
+    color: #d6e2f5;
+    text-decoration: none;
+    padding: 0.4rem 0.75rem;
+    border-radius: 6px;
+
+    &:hover {
+      background: rgb(255 255 255 / 10%);
+    }
+
+    &.actif {
+      background: rgb(255 255 255 / 18%);
+      color: #fff;
+    }
+  }
+
+  .utilisateur {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .lien {
+    color: #d6e2f5;
+  }
+}
+
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}

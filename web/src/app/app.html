@@ -1,0 +1,31 @@
+<header class="entete">
+  <span class="marque">Tournées</span>
+  @if (auth.estGerant()) {
+    <nav>
+      <a routerLink="/commandes" routerLinkActive="actif">Commandes</a>
+      <a routerLink="/import-csv" routerLinkActive="actif">Import CSV</a>
+      <a routerLink="/import-ia" routerLinkActive="actif">Import IA</a>
+      <a routerLink="/tournees" routerLinkActive="actif">Tournées</a>
+    </nav>
+  }
+  @if (auth.connecte()) {
+    <span class="utilisateur">
+      {{ auth.nom() }}
+      <button type="button" class="lien" (click)="auth.deconnecter()">Se déconnecter</button>
+    </span>
+  }
+</header>
+
+<main>
+  @if (auth.erreur(); as erreur) {
+    <p class="alerte erreur">{{ erreur }}</p>
+  } @else if (auth.estGerant()) {
+    <router-outlet />
+  } @else if (auth.connecte()) {
+    <p class="alerte">
+      Le back-office est réservé aux gérants. Les chauffeurs utilisent l'application mobile.
+    </p>
+  } @else {
+    <p>Connexion en cours…</p>
+  }
+</main>

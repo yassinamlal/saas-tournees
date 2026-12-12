@@ -1,0 +1,68 @@
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.carte > label {
+  margin-bottom: 0.75rem;
+}
+
+.proposition {
+  border-left: 4px solid var(--succes);
+
+  &.bloquee {
+    border-left-color: var(--erreur);
+  }
+
+  &.ecartee {
+    opacity: 0.5;
+    border-left-color: var(--bordure);
+  }
+
+  .tete {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .garder {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--texte);
+    font-weight: 600;
+  }
+}
+
+.bloquant {
+  background: var(--erreur-fond);
+  color: var(--erreur);
+}
+
+.grille {
+  display: grid;
+  grid-template-columns: 1.2fr 2fr 0.9fr 0.6fr 0.6fr;
+  gap: 0.6rem;
+
+  .pleine {
+    grid-column: 1 / -1;
+  }
+}
+
+.alertes {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.75rem 0.5rem 1.75rem;
+  background: var(--attention-fond);
+  color: var(--attention);
+  border-radius: 6px;
+  font-size: 0.88rem;
+}
+
+.actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--fond);
+  padding: 0.75rem 0;
+  align-items: center;
+}
