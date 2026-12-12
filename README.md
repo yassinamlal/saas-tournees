@@ -84,6 +84,37 @@ curl -s -X POST $API/arrets/$ARRET/livrer -H "Authorization: Bearer $CHAUFFEUR" 
 Ouvre ensuite Kafka UI : les topics `orders.created`, `routes.planned` et `delivery.events`
 contiennent les événements publiés.
 
+## Import IA des commandes
+
+Le gérant colle un e-mail ou envoie un bon de commande (PDF, photo, fichier texte) ; Claude en
+extrait les commandes. L'import se fait en deux temps pour que rien ne soit créé sans relecture :
+
+1. `POST /api/commandes/import-ia/analyse` (formulaire : champ `texte` et/ou `fichier`) renvoie
+   des propositions avec, pour chacune, `complete` et des `alertes` (date déduite de « demain »,
+   adresse manquante, créneau interprété…). Rien n'est enregistré.
+2. `POST /api/commandes/import-ia/confirmer` reçoit les commandes relues et corrigées
+   (`{"commandes": [...]}`, même format que `POST /api/commandes`) et les crée en « tout ou rien »,
+   avec la source `EMAIL_IA`.
+
+Identifiants de l'API Claude, au choix :
+
+```bash
+ant auth login                       # connexion par navigateur (compte Claude Console)
+export ANTHROPIC_API_KEY=sk-ant-...  # ou une clé d'API
+```
+
+Sans identifiants, l'application démarre quand même et l'analyse répond 503. Le modèle
+(`claude-opus-5-5`) et l'effort (`medium`) se règlent dans `application.yml`, sous `tournees.ia`.
+Si les filtres de sécurité de Claude refusent un document, l'API le rejoue automatiquement sur un
+autre modèle (paramètre `fallbacks`, en bêta).
+
+```bash
+curl -s -X POST $API/commandes/import-ia/analyse -H "Authorization: Bearer $GERANT" \
+  -F texte="Bonjour, merci de livrer demain matin avant 10h 3 caisses au Café du Port, 8 quai Rambaud, Lyon." | jq
+```
+
+Chaque analyse est un appel payant à l'API Claude ; les tests utilisent une doublure et n'en font aucun.
+
 ## Tests
 
 ```bash
@@ -124,5 +155,5 @@ vers Spring Boot 4 demandera d'adapter quelques dépendances.
 
 1. Semaine 1 : faire tourner ce projet, pousser sur GitHub, vérifier que la CI est verte,
    et tester le prototype GPS sur téléphone.
-2. Semaines 3–4 : import CSV et import IA des commandes, back-office Angular.
+2. Semaines 3–4 : import CSV ✅ et import IA ✅ des commandes, back-office Angular.
 3. Semaines 5–6 : optimisation Timefold + OSRM (ajouter `osrm` au docker-compose).

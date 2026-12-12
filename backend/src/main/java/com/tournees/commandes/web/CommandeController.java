@@ -8,15 +8,22 @@ import java.util.List;
 import com.tournees.commandes.CommandeService;
 import com.tournees.commandes.CommandeView;
 import com.tournees.commandes.CreerCommande;
+import com.tournees.commandes.DocumentAAnalyser;
+import com.tournees.commandes.ImportIaException;
+import com.tournees.commandes.PropositionImportIa;
 import com.tournees.commandes.RapportImport;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -64,5 +71,40 @@ class CommandeController {
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Fichier illisible", e);
         }
+    }
+
+    /**
+     * Import IA, étape 1 : l'IA lit un texte collé (champ "texte") et/ou un fichier (champ "fichier" :
+     * PDF, image, texte) et propose des commandes. Rien n'est créé.
+     */
+    @PostMapping(path = "/import-ia/analyse", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    PropositionImportIa analyserAvecIa(@RequestPart(name = "texte", required = false) String texte,
+                                       @RequestPart(name = "fichier", required = false) MultipartFile fichier) {
+        try {
+            byte[] contenu = fichier == null || fichier.isEmpty() ? null : fichier.getBytes();
+            String type = fichier == null ? null : fichier.getContentType();
+            return commandes.analyserAvecIa(new DocumentAAnalyser(texte, contenu, type));
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Fichier illisible", e);
+        }
+    }
+
+    /**
+     * Import IA, étape 2 : crée les commandes relues et corrigées par le gérant.
+     * 201 si toutes sont créées, 422 avec la liste des erreurs sinon (rien n'est créé).
+     */
+    @PostMapping("/import-ia/confirmer")
+    ResponseEntity<RapportImport> confirmerImportIa(@Valid @RequestBody ConfirmerImportIa demande) {
+        RapportImport rapport = commandes.confirmerImportIa(demande.commandes());
+        return ResponseEntity.status(rapport.reussi() ? HttpStatus.CREATED.value() : 422).body(rapport);
+    }
+
+    record ConfirmerImportIa(@NotEmpty @Size(max = 1000) List<@Valid CreerCommande> commandes) {
+    }
+
+    @ExceptionHandler(ImportIaException.class)
+    ResponseEntity<ProblemDetail> importIaEchoue(ImportIaException e) {
+        return ResponseEntity.status(e.statutHttp())
+            .body(ProblemDetail.forStatusAndDetail(HttpStatus.valueOf(e.statutHttp()), e.getMessage()));
     }
 }
