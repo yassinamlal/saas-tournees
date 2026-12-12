@@ -36,15 +36,33 @@ public class CommandeService {
 
     @Transactional
     public CommandeView creer(CreerCommande demande) {
-        UUID tenantId = currentTenant.tenantId();
+        return creer(currentTenant.tenantId(), demande, SourceCommande.MANUELLE);
+    }
 
+    /**
+     * Importe un fichier CSV de commandes, en « tout ou rien » : si une seule ligne est invalide,
+     * aucune commande n'est créée et le rapport liste toutes les erreurs à corriger.
+     */
+    @Transactional
+    public RapportImport importerCsv(byte[] contenu) {
+        UUID tenantId = currentTenant.tenantId();
+        CommandeCsvParser.Analyse analyse = CommandeCsvParser.analyser(contenu);
+
+        if (!analyse.erreurs().isEmpty()) {
+            return new RapportImport(analyse.lignesLues(), 0, analyse.erreurs());
+        }
+        analyse.commandes().forEach(demande -> creer(tenantId, demande, SourceCommande.CSV));
+        return new RapportImport(analyse.lignesLues(), analyse.commandes().size(), List.of());
+    }
+
+    private CommandeView creer(UUID tenantId, CreerCommande demande, SourceCommande source) {
         Client client = clients
             .findFirstByTenantIdAndNomIgnoreCaseAndAdresseIgnoreCase(tenantId, demande.clientNom(), demande.adresse())
             .orElseGet(() -> clients.save(new Client(tenantId, demande.clientNom(), demande.adresse(),
                 demande.latitude(), demande.longitude())));
 
         Commande commande = commandes.save(new Commande(tenantId, client.getId(), demande.dateLivraison(),
-            demande.debutCreneau(), demande.finCreneau(), SourceCommande.MANUELLE, demande.notes()));
+            demande.debutCreneau(), demande.finCreneau(), source, demande.notes()));
 
         events.publishEvent(new CommandeCreee(commande.getId(), tenantId, commande.getDateLivraison()));
         return CommandeView.of(commande, client);
