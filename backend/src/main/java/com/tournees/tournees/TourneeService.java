@@ -70,6 +70,13 @@ public class TourneeService {
     }
 
     @Transactional(readOnly = true)
+    public List<TourneeView> listerPourLe(LocalDate date) {
+        return tournees.findByTenantIdAndDateTourneeOrderByCreeLe(currentTenant.tenantId(), date).stream()
+            .map(TourneeView::of)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
     public TourneeView detail(UUID tourneeId) {
         return tournees.findByIdAndTenantId(tourneeId, currentTenant.tenantId())
             .map(TourneeView::of)

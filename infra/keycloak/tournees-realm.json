@@ -1,6 +1,10 @@
 {
   "realm": "tournees",
+  "displayName": "Tournées",
   "enabled": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr"],
+  "defaultLocale": "fr",
   "registrationAllowed": false,
   "accessTokenLifespan": 900,
   "roles": {

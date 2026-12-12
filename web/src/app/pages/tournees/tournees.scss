@@ -1,0 +1,76 @@
+.composition {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+h3 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.titre-colonne {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+
+  h3 {
+    margin: 0;
+  }
+}
+
+.commande {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--bordure);
+
+  > div:first-child,
+  .infos {
+    flex: 1;
+  }
+
+  button {
+    padding: 0.3rem 0.6rem;
+  }
+}
+
+.rang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--fond-entete);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.boutons {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.pied {
+  margin: 1rem 0 0;
+}
+
+.arret-LIVRE {
+  background: var(--succes-fond);
+  color: var(--succes);
+}
+
+.arret-ECHEC {
+  background: var(--erreur-fond);
+  color: var(--erreur);
+}
+
+.arret-EN_ROUTE {
+  background: #e7eefc;
+  color: var(--principal-fonce);
+}

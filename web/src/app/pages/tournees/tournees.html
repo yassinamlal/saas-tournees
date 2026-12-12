@@ -1,0 +1,123 @@
+<h1>Tournées</h1>
+
+<div class="barre">
+  <label>
+    Date
+    <input type="date" [ngModel]="date()" (ngModelChange)="changerDate($event)" />
+  </label>
+</div>
+
+@if (message(); as m) {
+  <p class="alerte succes">{{ m }}</p>
+}
+@if (erreur(); as e) {
+  <p class="alerte erreur">{{ e }}</p>
+}
+
+@if (chargement()) {
+  <p class="doux">Chargement…</p>
+} @else {
+  <h2>Nouvelle tournée</h2>
+  <div class="composition">
+    <section class="carte">
+      <div class="titre-colonne">
+        <h3>À planifier ({{ disponibles().length }})</h3>
+        @if (disponibles().length > 1) {
+          <button type="button" class="lien" (click)="ajouterTout()">Tout ajouter</button>
+        }
+      </div>
+      @for (c of disponibles(); track c.id) {
+        <div class="commande">
+          <div>
+            <strong>{{ c.clientNom }}</strong>
+            <div class="doux">{{ c.adresse }}</div>
+            @if (c.debutCreneau || c.finCreneau) {
+              <div class="doux">{{ heure(c.debutCreneau) || '…' }} – {{ heure(c.finCreneau) || '…' }}</div>
+            }
+          </div>
+          <button type="button" (click)="ajouter(c)" [attr.aria-label]="'Ajouter ' + c.clientNom">Ajouter →</button>
+        </div>
+      } @empty {
+        <p class="doux">Aucune commande à planifier pour cette date.</p>
+      }
+    </section>
+
+    <section class="carte">
+      <h3>Arrêts de la tournée ({{ selection().length }})</h3>
+      @for (c of selection(); track c.id; let i = $index, premier = $first, dernier = $last) {
+        <div class="commande">
+          <span class="rang">{{ i + 1 }}</span>
+          <div class="infos">
+            <strong>{{ c.clientNom }}</strong>
+            <div class="doux">{{ c.adresse }}</div>
+          </div>
+          <div class="boutons">
+            <button type="button" [disabled]="premier" (click)="deplacer(i, -1)" aria-label="Monter">↑</button>
+            <button type="button" [disabled]="dernier" (click)="deplacer(i, 1)" aria-label="Descendre">↓</button>
+            <button type="button" (click)="retirer(c)" aria-label="Retirer">✕</button>
+          </div>
+        </div>
+      } @empty {
+        <p class="doux">Ajoute des commandes depuis la liste de gauche. L'ordre ici est l'ordre de passage.</p>
+      }
+
+      <div class="barre pied">
+        <label>
+          Chauffeur
+          <select [(ngModel)]="chauffeurId">
+            @for (ch of chauffeurs(); track ch.id) {
+              <option [value]="ch.id">{{ ch.nom }}</option>
+            }
+          </select>
+        </label>
+        <button
+          type="button"
+          class="principal"
+          [disabled]="envoi() || !chauffeurId || selection().length === 0"
+          (click)="creer()"
+        >
+          {{ envoi() ? 'Création…' : 'Créer la tournée' }}
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <h2>Tournées du jour ({{ tournees().length }})</h2>
+  @for (t of tournees(); track t.id) {
+    <div class="carte">
+      <div class="titre-colonne">
+        <h3>{{ nomChauffeur(t.chauffeurId) }}</h3>
+        <span class="pastille">{{ statutsTournee[t.statut] ?? t.statut }}</span>
+        <span class="doux">{{ t.progression }} arrêt(s) terminé(s)</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Client</th>
+            <th>Adresse</th>
+            <th>Créneau</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of t.arrets; track a.id) {
+            <tr>
+              <td>{{ a.rang }}</td>
+              <td>{{ a.clientNom }}</td>
+              <td>{{ a.adresse }}</td>
+              <td>
+                @if (a.debutCreneau || a.finCreneau) {
+                  {{ heure(a.debutCreneau) || '…' }} – {{ heure(a.finCreneau) || '…' }}
+                }
+              </td>
+              <td><span class="pastille" [class]="'arret-' + a.statut">{{ statutsArret[a.statut] ?? a.statut }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @empty {
+    <p class="vide">Aucune tournée pour cette date.</p>
+  }
+}

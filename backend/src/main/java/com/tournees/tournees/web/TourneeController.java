@@ -1,6 +1,8 @@
 package com.tournees.tournees.web;
 
 import java.net.URI;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import com.tournees.tournees.CreerTournee;
@@ -12,6 +14,7 @@ import com.tournees.tournees.ValiderLivraison;
 
 import jakarta.validation.Valid;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -36,6 +40,12 @@ class TourneeController {
     ResponseEntity<TourneeView> creer(@Valid @RequestBody CreerTournee demande) {
         TourneeView creee = tournees.creer(demande);
         return ResponseEntity.created(URI.create("/api/tournees/" + creee.id())).body(creee);
+    }
+
+    @GetMapping("/tournees")
+    @PreAuthorize("hasRole('GERANT')")
+    List<TourneeView> lister(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return tournees.listerPourLe(date);
     }
 
     @GetMapping("/tournees/{id}")

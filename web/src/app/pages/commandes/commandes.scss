@@ -1,0 +1,29 @@
+.grille {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  .large {
+    grid-column: span 3;
+  }
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.statut-A_PLANIFIER {
+  background: var(--attention-fond);
+  color: var(--attention);
+}
+
+.statut-PLANIFIEE {
+  background: #e7eefc;
+  color: var(--principal-fonce);
+}
+
+.statut-LIVREE {
+  background: var(--succes-fond);
+  color: var(--succes);
+}

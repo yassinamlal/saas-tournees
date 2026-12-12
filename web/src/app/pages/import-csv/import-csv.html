@@ -1,0 +1,54 @@
+<h1>Import CSV</h1>
+
+<div class="carte">
+  <p class="doux">
+    Fichier exporté d'Excel, LibreOffice ou Google Sheets, séparé par des points-virgules ou des virgules.
+    Colonnes obligatoires : <strong>client</strong>, <strong>adresse</strong>, <strong>date</strong>.
+    Facultatives : debut, fin, notes, latitude, longitude. Dates au format 15/12/2026 ou 2026-12-15.
+  </p>
+  <p class="doux">
+    L'import est « tout ou rien » : s'il y a une erreur, aucune commande n'est créée. Corrige le fichier et renvoie-le.
+  </p>
+  <div class="barre">
+    <label>
+      Fichier CSV
+      <input type="file" accept=".csv,text/csv" (change)="choisir($event)" />
+    </label>
+    <button type="button" class="principal" [disabled]="!fichier() || envoi()" (click)="importer()">
+      {{ envoi() ? 'Import en cours…' : 'Importer' }}
+    </button>
+  </div>
+</div>
+
+@if (erreur(); as e) {
+  <p class="alerte erreur">{{ e }}</p>
+}
+
+@if (rapport(); as r) {
+  @if (r.erreurs.length === 0) {
+    <p class="alerte succes">
+      {{ r.importees }} commande(s) importée(s) sur {{ r.lignesLues }} ligne(s).
+      <a routerLink="/commandes">Voir les commandes</a>
+    </p>
+  } @else {
+    <div class="alerte erreur">
+      Aucune commande importée : {{ r.erreurs.length }} erreur(s) à corriger dans le fichier.
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Ligne</th>
+          <th>Problème</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of r.erreurs; track $index) {
+          <tr>
+            <td>{{ e.ligne }}</td>
+            <td>{{ e.message }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+}
