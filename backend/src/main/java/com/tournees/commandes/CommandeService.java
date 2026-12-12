@@ -1,7 +1,11 @@
 package com.tournees.commandes;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -25,13 +29,20 @@ public class CommandeService {
     private final ClientRepository clients;
     private final CurrentTenant currentTenant;
     private final ApplicationEventPublisher events;
+    private final ExtracteurCommandes extracteur;
+
+    /** Fuseau des clients : « demain » dans un e-mail se comprend à l'heure de Paris. */
+    static final ZoneId FUSEAU = ZoneId.of("Europe/Paris");
+    static final int MAX_CARACTERES_TEXTE = 100_000;
 
     CommandeService(CommandeRepository commandes, ClientRepository clients,
-                    CurrentTenant currentTenant, ApplicationEventPublisher events) {
+                    CurrentTenant currentTenant, ApplicationEventPublisher events,
+                    ExtracteurCommandes extracteur) {
         this.commandes = commandes;
         this.clients = clients;
         this.currentTenant = currentTenant;
         this.events = events;
+        this.extracteur = extracteur;
     }
 
     @Transactional
@@ -53,6 +64,68 @@ public class CommandeService {
         }
         analyse.commandes().forEach(demande -> creer(tenantId, demande, SourceCommande.CSV));
         return new RapportImport(analyse.lignesLues(), analyse.commandes().size(), List.of());
+    }
+
+    /**
+     * Première étape de l'import IA : l'IA lit le document et propose des commandes.
+     * Rien n'est enregistré ; le gérant relit, corrige, puis confirme.
+     */
+    public PropositionImportIa analyserAvecIa(DocumentAAnalyser document) {
+        currentTenant.tenantId(); // refuse un utilisateur sans entreprise avant de payer un appel à l'IA
+        DocumentAAnalyser normalise = normaliser(document);
+        LocalDate aujourdhui = LocalDate.now(FUSEAU);
+        return PropositionImportIa.depuis(extracteur.extraire(normalise, aujourdhui), aujourdhui);
+    }
+
+    /**
+     * Seconde étape de l'import IA : crée les commandes relues par le gérant, en « tout ou rien »
+     * comme l'import CSV. Le numéro de ligne des erreurs est la position dans la liste (1 = première).
+     */
+    @Transactional
+    public RapportImport confirmerImportIa(List<CreerCommande> demandes) {
+        UUID tenantId = currentTenant.tenantId();
+        List<RapportImport.ErreurLigne> erreurs = new ArrayList<>();
+        for (int i = 0; i < demandes.size(); i++) {
+            CreerCommande d = demandes.get(i);
+            if (d.debutCreneau() != null && d.finCreneau() != null && !d.debutCreneau().isBefore(d.finCreneau())) {
+                erreurs.add(new RapportImport.ErreurLigne(i + 1, "Le début du créneau doit être avant la fin"));
+            }
+        }
+        if (!erreurs.isEmpty()) {
+            return new RapportImport(demandes.size(), 0, erreurs);
+        }
+        demandes.forEach(demande -> creer(tenantId, demande, SourceCommande.EMAIL_IA));
+        return new RapportImport(demandes.size(), demandes.size(), List.of());
+    }
+
+    /** Un fichier texte (.txt, .eml) est lu comme du texte collé ; vérifie les types et les tailles. */
+    private static DocumentAAnalyser normaliser(DocumentAAnalyser document) {
+        String texte = document.aDuTexte() ? document.texte() : null;
+        byte[] fichier = document.aUnFichier() ? document.fichier() : null;
+        String type = document.typeMime() == null ? "" : document.typeMime().toLowerCase(Locale.ROOT);
+        int pointVirgule = type.indexOf(';');
+        if (pointVirgule >= 0) {
+            type = type.substring(0, pointVirgule).strip();
+        }
+
+        if (fichier != null && (type.startsWith("text/") || type.equals("message/rfc822"))) {
+            String contenu = new String(fichier, StandardCharsets.UTF_8);
+            texte = texte == null ? contenu : texte + "\n\n" + contenu;
+            fichier = null;
+            type = null;
+        } else if (fichier != null && !List.of("application/pdf", "image/jpeg", "image/png", "image/gif", "image/webp")
+                .contains(type)) {
+            throw new ImportIaException(415,
+                "Format non pris en charge : envoie un PDF, une image (JPEG, PNG, GIF, WebP) ou un texte");
+        }
+
+        if (texte == null && fichier == null) {
+            throw new ImportIaException(400, "Colle un texte ou joins un fichier");
+        }
+        if (texte != null && texte.length() > MAX_CARACTERES_TEXTE) {
+            throw new ImportIaException(413, "Texte trop long (" + MAX_CARACTERES_TEXTE + " caractères maximum)");
+        }
+        return new DocumentAAnalyser(texte, fichier, fichier == null ? null : type);
     }
 
     private CommandeView creer(UUID tenantId, CreerCommande demande, SourceCommande source) {

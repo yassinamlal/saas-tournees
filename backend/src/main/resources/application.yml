@@ -5,6 +5,12 @@ spring:
   application:
     name: tournees-backend
 
+  servlet:
+    multipart:
+      # Import IA : PDF et photos de bons de commande
+      max-file-size: 20MB
+      max-request-size: 21MB
+
   datasource:
     url: jdbc:postgresql://localhost:5433/tournees
     username: tournees
@@ -35,6 +41,13 @@ spring:
         schema-initialization:
           enabled: true
       republish-outstanding-events-on-restart: true
+
+tournees:
+  ia:
+    # Import IA des commandes. Identifiants : ANTHROPIC_API_KEY ou « ant auth login ».
+    modele: claude-opus-5-5
+    # low, medium, high : plus haut = plus soigneux, plus lent et plus cher
+    effort: medium
 
 management:
   endpoints:
