@@ -22,5 +22,10 @@ export const routes: Routes = [
     title: 'Tournées',
     loadComponent: () => import('./pages/tournees/tournees').then((m) => m.Tournees),
   },
+  {
+    path: 'vehicules',
+    title: 'Véhicules',
+    loadComponent: () => import('./pages/vehicules/vehicules').then((m) => m.Vehicules),
+  },
   { path: '**', redirectTo: 'commandes' },
 ];

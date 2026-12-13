@@ -61,6 +61,11 @@ export interface Vehicule {
   capaciteKg: number;
 }
 
+export interface EnregistrerVehicule {
+  immatriculation: string;
+  capaciteKg: number | null;
+}
+
 export interface Arret {
   id: string;
   rang: number;
@@ -106,6 +111,9 @@ export interface ArretPropose {
 export interface TourneeProposee {
   chauffeurId: string;
   chauffeurNom: string;
+  /** Véhicule libre proposé ; le gérant peut le changer avant de valider. */
+  vehiculeId: string | null;
+  immatriculation: string | null;
   depart: string;
   retour: string | null;
   distanceKm: number;

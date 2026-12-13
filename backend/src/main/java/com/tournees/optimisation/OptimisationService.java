@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +31,8 @@ import com.tournees.optimisation.solveur.VehiculeTournee;
 import com.tournees.optimisation.solveur.Visite;
 import com.tournees.tenants.ChauffeurService;
 import com.tournees.tenants.ChauffeurService.ChauffeurView;
+import com.tournees.vehicules.VehiculeService;
+import com.tournees.vehicules.VehiculeView;
 import com.tournees.tenants.CurrentTenant;
 import com.tournees.tenants.EntrepriseService;
 import com.tournees.tenants.EntrepriseService.Depot;
@@ -53,11 +56,13 @@ public class OptimisationService {
     private final ChauffeurService chauffeurs;
     private final CommandeService commandes;
     private final TourneeService tournees;
+    private final VehiculeService vehicules;
     private final CalculTrajets calculTrajets;
     private final SolverFactory<PlanTournees> solveurs;
 
     OptimisationService(CurrentTenant currentTenant, EntrepriseService entreprises, ChauffeurService chauffeurs,
-                        CommandeService commandes, TourneeService tournees, CalculTrajets calculTrajets,
+                        CommandeService commandes, TourneeService tournees, VehiculeService vehicules,
+                        CalculTrajets calculTrajets,
                         @Value("${tournees.optimisation.duree-max:10s}") Duration dureeMax,
                         @Value("${tournees.optimisation.sans-amelioration:2s}") Duration sansAmelioration) {
         this.currentTenant = currentTenant;
@@ -65,6 +70,7 @@ public class OptimisationService {
         this.chauffeurs = chauffeurs;
         this.commandes = commandes;
         this.tournees = tournees;
+        this.vehicules = vehicules;
         this.calculTrajets = calculTrajets;
         this.solveurs = SolverFactory.create(new SolverConfig()
             .withSolutionClass(PlanTournees.class)
@@ -86,7 +92,8 @@ public class OptimisationService {
 
         // Un chauffeur qui a déjà une tournée ce jour-là n'en reçoit pas une seconde :
         // son application n'affiche qu'une tournée par jour
-        Set<UUID> occupes = tournees.listerPourLe(date).stream().map(TourneeView::chauffeurId).collect(Collectors.toSet());
+        List<TourneeView> existantes = tournees.listerPourLe(date);
+        Set<UUID> occupes = existantes.stream().map(TourneeView::chauffeurId).collect(Collectors.toSet());
         List<ChauffeurView> disponibles = chauffeurs.lister(tenantId).stream()
             .filter(c -> !occupes.contains(c.id()))
             .toList();
@@ -151,7 +158,44 @@ public class OptimisationService {
         if (trajets.estimes()) {
             remarques.add("Calculateur d'itinéraires (OSRM) injoignable : temps de trajet estimés à vol d'oiseau");
         }
-        return versProposition(date, solution, disponibles, localisees, ecartees, remarques, trajets.estimes());
+        PropositionTournees proposition =
+            versProposition(date, solution, disponibles, localisees, ecartees, remarques, trajets.estimes());
+        return affecterVehicules(proposition, vehiculesLibres(existantes));
+    }
+
+    /** Véhicules de l'entreprise qu'aucune tournée n'utilise déjà ce jour-là, du plus grand au plus petit. */
+    private List<VehiculeView> vehiculesLibres(List<TourneeView> existantes) {
+        Set<UUID> pris = existantes.stream().map(TourneeView::vehiculeId).filter(java.util.Objects::nonNull)
+            .collect(Collectors.toSet());
+        return vehicules.lister().stream()
+            .filter(v -> !pris.contains(v.id()))
+            .sorted(java.util.Comparator.comparingInt(VehiculeView::capaciteKg).reversed())
+            .toList();
+    }
+
+    /**
+     * Donne un véhicule libre à chaque tournée proposée : les plus grands aux tournées qui ont le plus
+     * d'arrêts (les commandes n'ont pas encore de poids). Le gérant peut changer ce choix avant de valider.
+     */
+    static PropositionTournees affecterVehicules(PropositionTournees p, List<VehiculeView> libres) {
+        List<TourneeProposee> parTaille = p.tournees().stream()
+            .sorted(java.util.Comparator.comparingInt((TourneeProposee t) -> t.arrets().size()).reversed())
+            .toList();
+        Map<UUID, TourneeProposee> avecVehicule = new HashMap<>();
+        for (int i = 0; i < parTaille.size(); i++) {
+            TourneeProposee t = parTaille.get(i);
+            avecVehicule.put(t.chauffeurId(), i < libres.size()
+                ? t.avecVehicule(libres.get(i).id(), libres.get(i).immatriculation())
+                : t);
+        }
+        List<String> remarques = new ArrayList<>(p.remarques());
+        int sansVehicule = p.tournees().size() - Math.min(p.tournees().size(), libres.size());
+        if (sansVehicule > 0) {
+            remarques.add(sansVehicule + " tournée(s) sans véhicule : plus aucun véhicule libre ce jour-là."
+                + " Ajoute un véhicule dans l'écran Véhicules ou choisis-le à la création");
+        }
+        List<TourneeProposee> tournees = p.tournees().stream().map(t -> avecVehicule.get(t.chauffeurId())).toList();
+        return new PropositionTournees(p.date(), tournees, p.nonPlanifiees(), remarques, p.trajetsEstimes(), p.realisable());
     }
 
     /** Point 0 : le dépôt ; point i : la commande localisees[i - 1]. */
@@ -181,7 +225,7 @@ public class OptimisationService {
                 arrets.add(new ArretPropose(c.id(), c.clientNom(), c.adresse(), heure(visite.debutService()),
                     c.debutCreneau(), c.finCreneau(), (visite.retardSecondes() + 59) / 60));
             }
-            proposees.add(new TourneeProposee(v.getChauffeurId(), noms.get(v.getChauffeurId()), heure(v.getDepart()),
+            proposees.add(new TourneeProposee(v.getChauffeurId(), noms.get(v.getChauffeurId()), null, null, heure(v.getDepart()),
                 heure(v.retourDepot()), Math.round(v.metres() / 100.0) / 10.0, Math.round(v.secondesDeTrajet() / 60.0), arrets));
         }
 

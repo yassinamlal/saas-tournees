@@ -96,3 +96,14 @@ h3 {
   background: var(--erreur-fond);
   color: var(--erreur);
 }
+
+.vehicule-propose {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+
+  select {
+    width: auto;
+  }
+}

@@ -7,6 +7,7 @@ import {
   Commande,
   CreerCommande,
   CreerTournee,
+  EnregistrerVehicule,
   PropositionImportIa,
   PropositionTournees,
   RapportImport,
@@ -57,6 +58,18 @@ export class Api {
 
   vehicules(): Observable<Vehicule[]> {
     return this.http.get<Vehicule[]>('/api/vehicules');
+  }
+
+  creerVehicule(vehicule: EnregistrerVehicule): Observable<Vehicule> {
+    return this.http.post<Vehicule>('/api/vehicules', vehicule);
+  }
+
+  modifierVehicule(id: string, vehicule: EnregistrerVehicule): Observable<Vehicule> {
+    return this.http.put<Vehicule>(`/api/vehicules/${id}`, vehicule);
+  }
+
+  supprimerVehicule(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/vehicules/${id}`);
   }
 
   tournees(date: string): Observable<Tournee[]> {

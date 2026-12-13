@@ -1,0 +1,84 @@
+<h1>Véhicules</h1>
+
+<form class="carte formulaire" #f="ngForm" (ngSubmit)="ajouter()">
+  <h2>Nouveau véhicule</h2>
+  <div class="barre">
+    <label>
+      Immatriculation *
+      <input name="immatriculation" [(ngModel)]="nouveau.immatriculation" required maxlength="20" placeholder="AB-123-CD" />
+    </label>
+    <label>
+      Capacité (kg)
+      <input type="number" name="capaciteKg" [(ngModel)]="nouveau.capaciteKg" min="1" placeholder="1000" />
+    </label>
+    <button type="submit" class="principal" [disabled]="f.invalid || envoi()">Ajouter</button>
+  </div>
+  <p class="doux">Sans capacité indiquée, le véhicule est enregistré à 1000 kg.</p>
+</form>
+
+@if (message(); as m) {
+  <p class="alerte succes">{{ m }}</p>
+}
+@if (erreur(); as e) {
+  <p class="alerte erreur">{{ e }}</p>
+}
+
+@if (chargement() && vehicules().length === 0) {
+  <p class="doux">Chargement…</p>
+} @else if (vehicules().length === 0) {
+  <p class="vide">Aucun véhicule. Ajoute le premier ci-dessus.</p>
+} @else {
+  <p class="doux">{{ vehicules().length }} véhicule(s)</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Immatriculation</th>
+        <th>Capacité</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (v of vehicules(); track v.id) {
+        <tr>
+          @if (enModification() === v.id) {
+            <td>
+              <input
+                name="immat-{{ v.id }}"
+                [(ngModel)]="modification.immatriculation"
+                maxlength="20"
+                aria-label="Immatriculation"
+              />
+            </td>
+            <td>
+              <input
+                type="number"
+                name="capacite-{{ v.id }}"
+                [(ngModel)]="modification.capaciteKg"
+                min="1"
+                aria-label="Capacité (kg)"
+              />
+            </td>
+            <td class="actions">
+              <button
+                type="button"
+                class="principal"
+                [disabled]="envoi() || !modification.immatriculation.trim()"
+                (click)="enregistrer(v.id)"
+              >
+                Enregistrer
+              </button>
+              <button type="button" [disabled]="envoi()" (click)="enModification.set(null)">Annuler</button>
+            </td>
+          } @else {
+            <td><strong>{{ v.immatriculation }}</strong></td>
+            <td>{{ v.capaciteKg }} kg</td>
+            <td class="actions">
+              <button type="button" [disabled]="envoi()" (click)="modifier(v)">Modifier</button>
+              <button type="button" class="danger" [disabled]="envoi()" (click)="supprimer(v)">Supprimer</button>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+}

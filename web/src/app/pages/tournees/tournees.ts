@@ -90,6 +90,7 @@ export class Tournees {
           this.api.creerTournee({
             date: p.date,
             chauffeurId: t.chauffeurId,
+            vehiculeId: t.vehiculeId || null,
             commandeIds: t.arrets.map((a) => a.commandeId),
             heuresPrevues: t.arrets.map((a) => heure(a.heurePrevue)),
           }),
