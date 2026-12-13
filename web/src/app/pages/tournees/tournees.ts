@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 
 import { Api, aujourdhui, heure, messageErreur } from '../../core/api';
-import { Chauffeur, Commande, Tournee } from '../../core/modeles';
+import { Chauffeur, Commande, Tournee, Vehicule } from '../../core/modeles';
 import { LIBELLES_ARRET, LIBELLES_TOURNEE } from '../../core/libelles';
 
 @Component({
@@ -17,6 +17,7 @@ export class Tournees {
 
   protected readonly date = signal(aujourdhui());
   protected readonly chauffeurs = signal<Chauffeur[]>([]);
+  protected readonly vehicules = signal<Vehicule[]>([]);
   protected readonly aPlanifier = signal<Commande[]>([]);
   protected readonly tournees = signal<Tournee[]>([]);
   protected readonly chargement = signal(false);
@@ -25,6 +26,8 @@ export class Tournees {
   /** Commandes choisies, dans l'ordre des arrêts. */
   protected readonly selection = signal<Commande[]>([]);
   protected chauffeurId = '';
+  /** Vide : tournée sans véhicule. */
+  protected vehiculeId = '';
   protected readonly envoi = signal(false);
   protected readonly message = signal<string | null>(null);
 
@@ -55,15 +58,21 @@ export class Tournees {
     this.selection.set([]);
     forkJoin({
       chauffeurs: this.api.chauffeurs(),
+      vehicules: this.api.vehicules(),
       commandes: this.api.commandes(this.date()),
       tournees: this.api.tournees(this.date()),
     }).subscribe({
-      next: ({ chauffeurs, commandes, tournees }) => {
+      next: ({ chauffeurs, vehicules, commandes, tournees }) => {
         this.chauffeurs.set(chauffeurs);
+        this.vehicules.set(vehicules);
         this.aPlanifier.set(commandes.filter((c) => c.statut === 'A_PLANIFIER'));
         this.tournees.set(tournees);
         if (!this.chauffeurId && chauffeurs.length > 0) {
           this.chauffeurId = chauffeurs[0].id;
+        }
+        // Véhicule supprimé entre-temps : on revient au premier de la liste
+        if (!vehicules.some((v) => v.id === this.vehiculeId)) {
+          this.vehiculeId = vehicules[0]?.id ?? '';
         }
         this.chargement.set(false);
       },
@@ -100,6 +109,15 @@ export class Tournees {
     return this.chauffeurs().find((c) => c.id === id)?.nom ?? 'Chauffeur inconnu';
   }
 
+  protected libelleVehicule(v: Vehicule): string {
+    return `${v.immatriculation} (${v.capaciteKg} kg)`;
+  }
+
+  protected immatriculation(id: string | null): string | null {
+    if (!id) return null;
+    return this.vehicules().find((v) => v.id === id)?.immatriculation ?? 'Véhicule inconnu';
+  }
+
   protected creer(): void {
     if (!this.chauffeurId || this.selection().length === 0) {
       return;
@@ -110,6 +128,7 @@ export class Tournees {
       .creerTournee({
         date: this.date(),
         chauffeurId: this.chauffeurId,
+        vehiculeId: this.vehiculeId || null,
         commandeIds: this.selection().map((c) => c.id),
       })
       .subscribe({

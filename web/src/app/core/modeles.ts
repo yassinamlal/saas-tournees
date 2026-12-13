@@ -55,6 +55,12 @@ export interface Chauffeur {
   telephone: string | null;
 }
 
+export interface Vehicule {
+  id: string;
+  immatriculation: string;
+  capaciteKg: number;
+}
+
 export interface Arret {
   id: string;
   rang: number;

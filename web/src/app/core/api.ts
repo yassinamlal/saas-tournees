@@ -10,6 +10,7 @@ import {
   PropositionImportIa,
   RapportImport,
   Tournee,
+  Vehicule,
 } from './modeles';
 
 /**
@@ -51,6 +52,10 @@ export class Api {
 
   chauffeurs(): Observable<Chauffeur[]> {
     return this.http.get<Chauffeur[]>('/api/chauffeurs');
+  }
+
+  vehicules(): Observable<Vehicule[]> {
+    return this.http.get<Vehicule[]>('/api/vehicules');
   }
 
   tournees(date: string): Observable<Tournee[]> {

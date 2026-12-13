@@ -70,6 +70,15 @@
             }
           </select>
         </label>
+        <label>
+          Véhicule
+          <select [(ngModel)]="vehiculeId">
+            @for (v of vehicules(); track v.id) {
+              <option [value]="v.id">{{ libelleVehicule(v) }}</option>
+            }
+            <option value="">Sans véhicule</option>
+          </select>
+        </label>
         <button
           type="button"
           class="principal"
@@ -87,6 +96,9 @@
     <div class="carte">
       <div class="titre-colonne">
         <h3>{{ nomChauffeur(t.chauffeurId) }}</h3>
+        @if (immatriculation(t.vehiculeId); as immat) {
+          <span class="doux">{{ immat }}</span>
+        }
         <span class="pastille">{{ statutsTournee[t.statut] ?? t.statut }}</span>
         <span class="doux">{{ t.progression }} arrêt(s) terminé(s)</span>
       </div>
