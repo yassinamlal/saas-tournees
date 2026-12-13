@@ -21,14 +21,25 @@ public record PropositionTournees(
     boolean trajetsEstimes,
     boolean realisable) {
 
+    /**
+     * @param vehiculeId      véhicule libre ce jour-là, proposé pour la tournée ; null s'il n'y en a plus
+     * @param immatriculation immatriculation de ce véhicule, null sans véhicule
+     */
     public record TourneeProposee(
         UUID chauffeurId,
         String chauffeurNom,
+        UUID vehiculeId,
+        String immatriculation,
         LocalTime depart,
         LocalTime retour,
         double distanceKm,
         long conduiteMinutes,
         List<ArretPropose> arrets) {
+
+        TourneeProposee avecVehicule(UUID id, String immatriculation) {
+            return new TourneeProposee(chauffeurId, chauffeurNom, id, immatriculation, depart, retour, distanceKm,
+                conduiteMinutes, arrets);
+        }
     }
 
     /**

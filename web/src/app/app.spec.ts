@@ -30,7 +30,7 @@ describe('App', () => {
   it('affiche le menu et le nom du gérant', async () => {
     const page = await afficher(fausseAuth(['GERANT']));
     const liens = Array.from(page.querySelectorAll('nav a')).map((a) => a.textContent?.trim());
-    expect(liens).toEqual(['Commandes', 'Import CSV', 'Import IA', 'Tournées']);
+    expect(liens).toEqual(['Commandes', 'Import CSV', 'Import IA', 'Tournées', 'Véhicules']);
     expect(page.querySelector('.utilisateur')?.textContent).toContain('Gérant Démo');
   });
 

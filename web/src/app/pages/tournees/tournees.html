@@ -54,6 +54,15 @@
             <span class="doux">
               Départ {{ heure(t.depart) }} · retour {{ heure(t.retour) }} · {{ t.distanceKm }} km · {{ heures(t) }} de conduite
             </span>
+            <label class="vehicule-propose">
+              Véhicule
+              <select [(ngModel)]="t.vehiculeId" [disabled]="validation()">
+                @for (v of vehicules(); track v.id) {
+                  <option [ngValue]="v.id">{{ libelleVehicule(v) }}</option>
+                }
+                <option [ngValue]="null">Sans véhicule</option>
+              </select>
+            </label>
           </div>
           <table>
             <thead>

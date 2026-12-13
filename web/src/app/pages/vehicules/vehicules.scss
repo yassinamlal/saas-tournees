@@ -1,0 +1,24 @@
+.formulaire {
+  margin-bottom: 1rem;
+
+  .barre {
+    align-items: flex-end;
+  }
+}
+
+.actions {
+  text-align: right;
+  white-space: nowrap;
+
+  button + button {
+    margin-left: 0.4rem;
+  }
+}
+
+td input {
+  max-width: 12rem;
+}
+
+.danger {
+  color: var(--erreur);
+}

@@ -140,8 +140,12 @@ Le gérant relit la proposition (heure prévue de chaque arrêt, retards éventu
 - **Dépôt** : point de départ et de retour des chauffeurs, avec l'heure de départ (7 h par défaut),
   dans la table `tenant` (migration `V2`). Le dépôt de démo est place Bellecour à Lyon.
 
-Pas encore pris en compte : la capacité des véhicules (les commandes n'ont pas de poids) et
-les horaires propres à chaque chauffeur.
+- **Véhicules** (écran Véhicules du back-office, `/api/vehicules`) : chaque tournée proposée reçoit
+  un véhicule libre ce jour-là, les plus grands allant aux tournées les plus longues ; le gérant peut
+  le changer avant de valider.
+
+Pas encore pris en compte : la capacité des véhicules dans le calcul (les commandes n'ont pas de
+poids) et les horaires propres à chaque chauffeur.
 
 ## Tests
 

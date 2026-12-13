@@ -135,6 +135,8 @@ describe('Tournées : optimisation', () => {
       {
         chauffeurId: 'ch1',
         chauffeurNom: 'Karim Démo',
+        vehiculeId: 'v1',
+        immatriculation: 'AB-123-CD',
         depart: '07:00:00',
         retour: '08:40:00',
         distanceKm: 12.4,
@@ -172,7 +174,7 @@ describe('Tournées : optimisation', () => {
 
   function repondreAuChargement(tournees: unknown[] = []): void {
     http.expectOne('/api/chauffeurs').flush([{ id: 'ch1', nom: 'Karim Démo', telephone: null }]);
-    http.expectOne('/api/vehicules').flush([]);
+    http.expectOne('/api/vehicules').flush([{ id: 'v1', immatriculation: 'AB-123-CD', capaciteKg: 1200 }]);
     http.expectOne((r) => r.url === '/api/commandes').flush([commande]);
     http.expectOne((r) => r.url === '/api/tournees' && r.method === 'GET').flush(tournees);
   }
@@ -195,12 +197,16 @@ describe('Tournées : optimisation', () => {
     expect(texte).toContain('1 h 15 de conduite');
     expect(texte).toContain('Bar Nord');
     expect(texte).toContain('OSRM');
+    // Le véhicule proposé par l'optimisation est présélectionné
+    const vehicule = page.querySelector('.proposition .vehicule-propose select') as HTMLSelectElement;
+    expect(vehicule.selectedOptions[0].textContent?.trim()).toBe('AB-123-CD (1200 kg)');
 
     bouton(page, 'Valider et créer 1 tournée(s)').click();
     const creation = http.expectOne((r) => r.url === '/api/tournees' && r.method === 'POST');
     expect(creation.request.body).toEqual({
       date: '2033-01-10',
       chauffeurId: 'ch1',
+      vehiculeId: 'v1',
       commandeIds: ['c1'],
       heuresPrevues: ['07:12'],
     });

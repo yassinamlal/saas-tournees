@@ -82,6 +82,9 @@ class OptimisationTest {
             .andExpect(jsonPath("$.trajetsEstimes").value(true))
             .andExpect(jsonPath("$.tournees.length()").value(1))
             .andExpect(jsonPath("$.tournees[0].chauffeurNom").value("Karim Démo"))
+            // Un véhicule libre ce jour-là est proposé avec la tournée
+            .andExpect(jsonPath("$.tournees[0].vehiculeId").isNotEmpty())
+            .andExpect(jsonPath("$.tournees[0].immatriculation").isNotEmpty())
             .andExpect(jsonPath("$.tournees[0].depart").value("07:00:00"))
             .andExpect(jsonPath("$.tournees[0].arrets.length()").value(4))
             .andExpect(jsonPath("$.nonPlanifiees.length()").value(1))
