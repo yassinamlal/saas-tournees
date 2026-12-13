@@ -71,4 +71,23 @@ class ClaudeExtracteurCommandesTest {
             new DocumentAAnalyser(null, new byte[] {1}, "application/zip"), AUJOURDHUI))
             .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void lErreurDeLApiEstExpliqueeAuGerant() {
+        var credit = com.anthropic.errors.BadRequestException.builder()
+            .headers(com.anthropic.core.http.Headers.builder().build())
+            .body(com.anthropic.core.JsonValue.from(java.util.Map.of("type", "error", "error", java.util.Map.of(
+                "type", "invalid_request_error",
+                "message", "Your credit balance is too low to access the Anthropic API."))))
+            .build();
+        String raison = ClaudeExtracteurCommandes.raisonApi(credit);
+        org.assertj.core.api.Assertions.assertThat(raison).isEqualTo("Your credit balance is too low to access the Anthropic API.");
+        org.assertj.core.api.Assertions.assertThat(ClaudeExtracteurCommandes.traduire(400, raison, credit).getMessage())
+            .startsWith("Crédit de l'API Claude épuisé");
+
+        org.assertj.core.api.Assertions.assertThat(ClaudeExtracteurCommandes.traduire(400, "model: unknown", null).getMessage())
+            .isEqualTo("Requête refusée par l'API Claude : model: unknown");
+        org.assertj.core.api.Assertions.assertThat(ClaudeExtracteurCommandes.traduire(413, "Request too large", null).getMessage())
+            .startsWith("Document trop volumineux");
+    }
 }

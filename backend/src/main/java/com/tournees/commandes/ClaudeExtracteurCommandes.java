@@ -101,6 +101,29 @@ class ClaudeExtracteurCommandes implements ExtracteurCommandes {
             .build();
     }
 
+    /** Message de l'API, sans le code HTTP ni le type que le SDK ajoutent (« 400 … (type: invalid_request_error) »). */
+    static String raisonApi(AnthropicServiceException e) {
+        return String.valueOf(e.getMessage())
+            .replaceFirst("^\\d{3}\\s+", "")
+            .replaceFirst("\\s*\\(type: [^)]*\\)\\s*$", "");
+    }
+
+    /** Erreur de l'API Claude → message compréhensible par le gérant. */
+    static ImportIaException traduire(int statut, String raison, Throwable cause) {
+        String texte = raison.toLowerCase(Locale.ROOT);
+        if (texte.contains("credit balance")) {
+            return new ImportIaException(503,
+                "Crédit de l'API Claude épuisé : ajoute du crédit dans la Console Anthropic (Plans & Billing), puis réessaie", cause);
+        }
+        if (statut == 413 || texte.contains("too large") || texte.contains("too long") || texte.contains("exceeds")) {
+            return new ImportIaException(422, "Document trop volumineux pour l'IA : envoie-le en plusieurs parties", cause);
+        }
+        if (statut == 400 || statut == 403 || statut == 404) {
+            return new ImportIaException(statut == 400 ? 422 : 503, "Requête refusée par l'API Claude : " + raison, cause);
+        }
+        return new ImportIaException(503, "L'IA est indisponible pour le moment, réessaie plus tard", cause);
+    }
+
     private ExtractionIa appeler(StructuredMessageCreateParams<ExtractionIa> params) {
         StructuredMessage<ExtractionIa> reponse;
         try {
@@ -110,11 +133,9 @@ class ClaudeExtracteurCommandes implements ExtracteurCommandes {
         } catch (RateLimitException e) {
             throw new ImportIaException(503, "L'IA est très sollicitée, réessaie dans une minute", e);
         } catch (AnthropicServiceException e) {
-            log.warn("Erreur de l'API Claude (HTTP {})", e.statusCode(), e);
-            if (e.statusCode() == 400 || e.statusCode() == 413) {
-                throw new ImportIaException(422, "Document refusé par l'IA (trop gros ou format non pris en charge)", e);
-            }
-            throw new ImportIaException(503, "L'IA est indisponible pour le moment, réessaie plus tard", e);
+            String raison = raisonApi(e);
+            log.warn("Erreur de l'API Claude (HTTP {}, requête {}) : {}", e.statusCode(), e.requestId().orElse("?"), raison);
+            throw traduire(e.statusCode(), raison, e);
         } catch (AnthropicException e) {
             log.warn("Appel à l'API Claude impossible", e);
             throw new ImportIaException(503, "L'IA est injoignable pour le moment, réessaie plus tard", e);

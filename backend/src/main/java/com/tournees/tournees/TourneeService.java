@@ -2,6 +2,7 @@ package com.tournees.tournees;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
@@ -65,10 +66,20 @@ public class TourneeService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Véhicule inconnu dans cette entreprise");
         }
 
+        List<LocalTime> heures = demande.heuresPrevues();
+        if (heures != null && heures.size() != demande.commandeIds().size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Il faut une heure prévue par commande");
+        }
+
         List<CommandeView> commandes = commandeService.reserverPourTournee(tenantId, demande.commandeIds());
 
         Tournee tournee = new Tournee(tenantId, demande.date(), demande.chauffeurId(), demande.vehiculeId());
-        commandes.forEach(c -> tournee.ajouterArret(c.id(), c.clientNom(), c.adresse(), c.debutCreneau(), c.finCreneau()));
+        for (int i = 0; i < commandes.size(); i++) {
+            CommandeView c = commandes.get(i);
+            LocalTime heure = heures == null ? null : heures.get(i);
+            Instant eta = heure == null ? null : demande.date().atTime(heure).atZone(FUSEAU).toInstant();
+            tournee.ajouterArret(c.id(), c.clientNom(), c.adresse(), c.debutCreneau(), c.finCreneau(), eta);
+        }
         tournees.save(tournee);
 
         events.publishEvent(new TourneePlanifiee(tournee.getId(), tenantId, tournee.getChauffeurId(),
