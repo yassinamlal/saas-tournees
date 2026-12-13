@@ -14,6 +14,7 @@ import com.tournees.tournees.Evenements.IncidentDeclare;
 import com.tournees.tournees.Evenements.LivraisonValidee;
 import com.tournees.tournees.Evenements.TourneePlanifiee;
 import com.tournees.tournees.TourneeView.ArretView;
+import com.tournees.vehicules.VehiculeService;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -32,12 +33,14 @@ public class TourneeService {
     private final IncidentRepository incidents;
     private final CommandeService commandeService;
     private final ChauffeurService chauffeurService;
+    private final VehiculeService vehiculeService;
     private final CurrentTenant currentTenant;
     private final ApplicationEventPublisher events;
 
     TourneeService(TourneeRepository tournees, ArretRepository arrets, PreuveLivraisonRepository preuves,
                    IncidentRepository incidents, CommandeService commandeService,
-                   ChauffeurService chauffeurService, CurrentTenant currentTenant,
+                   ChauffeurService chauffeurService, VehiculeService vehiculeService,
+                   CurrentTenant currentTenant,
                    ApplicationEventPublisher events) {
         this.tournees = tournees;
         this.arrets = arrets;
@@ -45,6 +48,7 @@ public class TourneeService {
         this.incidents = incidents;
         this.commandeService = commandeService;
         this.chauffeurService = chauffeurService;
+        this.vehiculeService = vehiculeService;
         this.currentTenant = currentTenant;
         this.events = events;
     }
@@ -56,6 +60,9 @@ public class TourneeService {
         UUID tenantId = currentTenant.tenantId();
         if (!chauffeurService.appartientAuTenant(demande.chauffeurId(), tenantId)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chauffeur inconnu dans cette entreprise");
+        }
+        if (demande.vehiculeId() != null && !vehiculeService.appartientAuTenant(demande.vehiculeId(), tenantId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Véhicule inconnu dans cette entreprise");
         }
 
         List<CommandeView> commandes = commandeService.reserverPourTournee(tenantId, demande.commandeIds());
