@@ -30,6 +30,7 @@ public class CommandeService {
     private final CurrentTenant currentTenant;
     private final ApplicationEventPublisher events;
     private final ExtracteurCommandes extracteur;
+    private final Geocodeur geocodeur;
 
     /** Fuseau des clients : « demain » dans un e-mail se comprend à l'heure de Paris. */
     static final ZoneId FUSEAU = ZoneId.of("Europe/Paris");
@@ -37,12 +38,13 @@ public class CommandeService {
 
     CommandeService(CommandeRepository commandes, ClientRepository clients,
                     CurrentTenant currentTenant, ApplicationEventPublisher events,
-                    ExtracteurCommandes extracteur) {
+                    ExtracteurCommandes extracteur, Geocodeur geocodeur) {
         this.commandes = commandes;
         this.clients = clients;
         this.currentTenant = currentTenant;
         this.events = events;
         this.extracteur = extracteur;
+        this.geocodeur = geocodeur;
     }
 
     @Transactional
@@ -146,6 +148,36 @@ public class CommandeService {
         UUID tenantId = currentTenant.tenantId();
         List<Commande> duJour = commandes.findByTenantIdAndDateLivraisonOrderByCreeLe(tenantId, date);
         return enVues(duJour);
+    }
+
+    /**
+     * Commandes à planifier d'une date, avec la position de leur client. Les clients sans
+     * coordonnées sont géocodés et leur position est enregistrée pour les fois suivantes.
+     * Pas de transaction englobante : on ne garde pas de connexion ouverte pendant les appels HTTP.
+     */
+    public List<CommandeALivrer> aPlanifierAvecPosition(UUID tenantId, LocalDate date) {
+        List<Commande> aPlanifier = commandes.findByTenantIdAndDateLivraisonOrderByCreeLe(tenantId, date).stream()
+            .filter(c -> c.getStatut() == StatutCommande.A_PLANIFIER)
+            .toList();
+        Map<UUID, Client> clientsParId = clients.findAllById(aPlanifier.stream().map(Commande::getClientId).toList())
+            .stream()
+            .collect(Collectors.toMap(Client::getId, Function.identity()));
+
+        clientsParId.values().stream()
+            .filter(client -> !client.estLocalise())
+            .forEach(client -> geocodeur.localiser(client.getAdresse()).ifPresent(p -> {
+                client.localiser(p.latitude(), p.longitude());
+                clients.save(client);
+            }));
+
+        return aPlanifier.stream()
+            .map(c -> {
+                Client client = clientsParId.get(c.getClientId());
+                return new CommandeALivrer(c.getId(), client.getNom(), client.getAdresse(),
+                    client.getLatitude(), client.getLongitude(), c.getDebutCreneau(), c.getFinCreneau(),
+                    client.getTempsServiceMinutes());
+            })
+            .toList();
     }
 
     /**

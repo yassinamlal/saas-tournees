@@ -54,8 +54,9 @@ public class Tournee {
         this.creeLe = Instant.now();
     }
 
-    void ajouterArret(UUID commandeId, String clientNom, String adresse, LocalTime debutCreneau, LocalTime finCreneau) {
-        arrets.add(new Arret(this, commandeId, arrets.size() + 1, clientNom, adresse, debutCreneau, finCreneau));
+    void ajouterArret(UUID commandeId, String clientNom, String adresse, LocalTime debutCreneau, LocalTime finCreneau,
+                      Instant eta) {
+        arrets.add(new Arret(this, commandeId, arrets.size() + 1, clientNom, adresse, debutCreneau, finCreneau, eta));
     }
 
     public UUID getId() {

@@ -2,6 +2,7 @@ package com.tournees.tournees;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
@@ -14,6 +15,7 @@ import com.tournees.tournees.Evenements.IncidentDeclare;
 import com.tournees.tournees.Evenements.LivraisonValidee;
 import com.tournees.tournees.Evenements.TourneePlanifiee;
 import com.tournees.tournees.TourneeView.ArretView;
+import com.tournees.vehicules.VehiculeService;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -32,12 +34,14 @@ public class TourneeService {
     private final IncidentRepository incidents;
     private final CommandeService commandeService;
     private final ChauffeurService chauffeurService;
+    private final VehiculeService vehiculeService;
     private final CurrentTenant currentTenant;
     private final ApplicationEventPublisher events;
 
     TourneeService(TourneeRepository tournees, ArretRepository arrets, PreuveLivraisonRepository preuves,
                    IncidentRepository incidents, CommandeService commandeService,
-                   ChauffeurService chauffeurService, CurrentTenant currentTenant,
+                   ChauffeurService chauffeurService, VehiculeService vehiculeService,
+                   CurrentTenant currentTenant,
                    ApplicationEventPublisher events) {
         this.tournees = tournees;
         this.arrets = arrets;
@@ -45,6 +49,7 @@ public class TourneeService {
         this.incidents = incidents;
         this.commandeService = commandeService;
         this.chauffeurService = chauffeurService;
+        this.vehiculeService = vehiculeService;
         this.currentTenant = currentTenant;
         this.events = events;
     }
@@ -57,11 +62,24 @@ public class TourneeService {
         if (!chauffeurService.appartientAuTenant(demande.chauffeurId(), tenantId)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chauffeur inconnu dans cette entreprise");
         }
+        if (demande.vehiculeId() != null && !vehiculeService.appartientAuTenant(demande.vehiculeId(), tenantId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Véhicule inconnu dans cette entreprise");
+        }
+
+        List<LocalTime> heures = demande.heuresPrevues();
+        if (heures != null && heures.size() != demande.commandeIds().size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Il faut une heure prévue par commande");
+        }
 
         List<CommandeView> commandes = commandeService.reserverPourTournee(tenantId, demande.commandeIds());
 
         Tournee tournee = new Tournee(tenantId, demande.date(), demande.chauffeurId(), demande.vehiculeId());
-        commandes.forEach(c -> tournee.ajouterArret(c.id(), c.clientNom(), c.adresse(), c.debutCreneau(), c.finCreneau()));
+        for (int i = 0; i < commandes.size(); i++) {
+            CommandeView c = commandes.get(i);
+            LocalTime heure = heures == null ? null : heures.get(i);
+            Instant eta = heure == null ? null : demande.date().atTime(heure).atZone(FUSEAU).toInstant();
+            tournee.ajouterArret(c.id(), c.clientNom(), c.adresse(), c.debutCreneau(), c.finCreneau(), eta);
+        }
         tournees.save(tournee);
 
         events.publishEvent(new TourneePlanifiee(tournee.getId(), tenantId, tournee.getChauffeurId(),

@@ -44,7 +44,7 @@ public class Arret {
     }
 
     Arret(Tournee tournee, UUID commandeId, int rang, String clientNom, String adresse,
-          LocalTime debutCreneau, LocalTime finCreneau) {
+          LocalTime debutCreneau, LocalTime finCreneau, Instant eta) {
         this.id = UUID.randomUUID();
         this.tournee = tournee;
         this.commandeId = commandeId;
@@ -53,6 +53,7 @@ public class Arret {
         this.adresse = adresse;
         this.debutCreneau = debutCreneau;
         this.finCreneau = finCreneau;
+        this.eta = eta;
         this.statut = StatutArret.PLANIFIE;
     }
 

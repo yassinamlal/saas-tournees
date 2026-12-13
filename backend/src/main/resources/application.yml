@@ -4,6 +4,15 @@ server:
 spring:
   application:
     name: tournees-backend
+  # Secrets locaux (clé de l'API Claude…), jamais commités : voir backend/secrets.properties.exemple.
+  # Les deux chemins couvrent un lancement depuis backend/ (terminal) ou depuis la racine (VS Code).
+  config:
+    import: "optional:file:./secrets.properties,optional:file:./backend/secrets.properties"
+
+  mvc:
+    problemdetails:
+      # Erreurs au format ProblemDetail (RFC 9457) : le message (« detail ») est renvoyé au back-office
+      enabled: true
 
   servlet:
     multipart:
@@ -48,6 +57,16 @@ tournees:
     modele: claude-opus-5-5
     # low, medium, high : plus haut = plus soigneux, plus lent et plus cher
     effort: medium
+  geocodage:
+    # Service public de la Géoplateforme (IGN) : gratuit, sans clé, France uniquement
+    url: https://data.geopf.fr/geocodage
+  osrm:
+    # Voir infra/osrm/README.md ; sans OSRM, les trajets sont estimés à vol d'oiseau
+    url: http://localhost:5000
+  optimisation:
+    # Temps de calcul maximal, et arrêt anticipé si la solution ne s'améliore plus
+    duree-max: 10s
+    sans-amelioration: 2s
 
 management:
   endpoints:

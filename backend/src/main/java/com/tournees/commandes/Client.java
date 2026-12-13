@@ -35,6 +35,15 @@ public class Client {
         this.longitude = longitude;
     }
 
+    void localiser(double latitude, double longitude) {
+        this.latitude = latitude;
+        this.longitude = longitude;
+    }
+
+    boolean estLocalise() {
+        return latitude != null && longitude != null;
+    }
+
     public UUID getId() {
         return id;
     }
