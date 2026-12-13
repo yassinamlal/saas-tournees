@@ -17,7 +17,99 @@
 @if (chargement()) {
   <p class="doux">Chargement…</p>
 } @else {
-  <h2>Nouvelle tournée</h2>
+  <div class="titre-colonne entete-section">
+    <h2>Nouvelle tournée</h2>
+    <button
+      type="button"
+      class="principal"
+      [disabled]="optimisation() || validation() || aPlanifier().length === 0"
+      (click)="optimiser()"
+    >
+      {{ optimisation() ? 'Optimisation en cours…' : 'Optimiser automatiquement' }}
+    </button>
+    @if (optimisation()) {
+      <span class="doux">Géocodage des adresses et calcul des tournées : jusqu'à une quinzaine de secondes.</span>
+    }
+  </div>
+
+  @if (proposition(); as p) {
+    <section class="carte proposition">
+      <h3>Proposition pour {{ p.tournees.length }} chauffeur(s)</h3>
+      @if (!p.realisable) {
+        <p class="alerte erreur">Cette proposition ne tient pas tous les créneaux : vérifie les retards ci-dessous.</p>
+      }
+      @if (p.remarques.length > 0) {
+        <div class="alerte">
+          <ul>
+            @for (r of p.remarques; track $index) {
+              <li>{{ r }}</li>
+            }
+          </ul>
+        </div>
+      }
+      @for (t of p.tournees; track t.chauffeurId) {
+        <div class="tournee-proposee">
+          <div class="titre-colonne">
+            <strong>{{ t.chauffeurNom }}</strong>
+            <span class="doux">
+              Départ {{ heure(t.depart) }} · retour {{ heure(t.retour) }} · {{ t.distanceKm }} km · {{ heures(t) }} de conduite
+            </span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Heure prévue</th>
+                <th>Client</th>
+                <th>Adresse</th>
+                <th>Créneau</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of t.arrets; track a.commandeId; let i = $index) {
+                <tr>
+                  <td>{{ i + 1 }}</td>
+                  <td>
+                    <strong>{{ heure(a.heurePrevue) }}</strong>
+                    @if (a.retardMinutes > 0) {
+                      <span class="pastille retard">{{ a.retardMinutes }} min de retard</span>
+                    }
+                  </td>
+                  <td>{{ a.clientNom }}</td>
+                  <td>{{ a.adresse }}</td>
+                  <td>
+                    @if (a.debutCreneau || a.finCreneau) {
+                      {{ heure(a.debutCreneau) || '…' }} – {{ heure(a.finCreneau) || '…' }}
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (p.nonPlanifiees.length > 0) {
+        <div class="alerte erreur">
+          {{ p.nonPlanifiees.length }} commande(s) non planifiée(s) :
+          <ul>
+            @for (c of p.nonPlanifiees; track c.commandeId) {
+              <li><strong>{{ c.clientNom }}</strong> ({{ c.adresse }}) : {{ c.raison }}</li>
+            }
+          </ul>
+        </div>
+      }
+      <div class="barre pied">
+        @if (p.tournees.length > 0) {
+          <button type="button" class="principal" [disabled]="validation()" (click)="validerProposition()">
+            {{ validation() ? 'Création…' : 'Valider et créer ' + p.tournees.length + ' tournée(s)' }}
+          </button>
+        }
+        <button type="button" [disabled]="validation()" (click)="proposition.set(null)">Ignorer</button>
+      </div>
+    </section>
+  }
+
+  <p class="doux">Ou compose une tournée à la main :</p>
   <div class="composition">
     <section class="carte">
       <div class="titre-colonne">
@@ -106,6 +198,7 @@
         <thead>
           <tr>
             <th>#</th>
+            <th>Heure prévue</th>
             <th>Client</th>
             <th>Adresse</th>
             <th>Créneau</th>
@@ -116,6 +209,7 @@
           @for (a of t.arrets; track a.id) {
             <tr>
               <td>{{ a.rang }}</td>
+              <td>{{ heureDe(a.eta) }}</td>
               <td>{{ a.clientNom }}</td>
               <td>{{ a.adresse }}</td>
               <td>

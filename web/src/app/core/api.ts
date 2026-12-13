@@ -8,6 +8,7 @@ import {
   CreerCommande,
   CreerTournee,
   PropositionImportIa,
+  PropositionTournees,
   RapportImport,
   Tournee,
   Vehicule,
@@ -65,6 +66,11 @@ export class Api {
   creerTournee(tournee: CreerTournee): Observable<Tournee> {
     return this.http.post<Tournee>('/api/tournees', tournee);
   }
+
+  /** Propose les tournées du jour (Timefold + OSRM). Rien n'est enregistré. */
+  optimiser(date: string): Observable<PropositionTournees> {
+    return this.http.post<PropositionTournees>('/api/optimisation', null, { params: { date } });
+  }
 }
 
 /**
@@ -96,6 +102,14 @@ export function messageErreur(erreur: unknown): string {
 /** Date du jour à Paris, au format AAAA-MM-JJ. */
 export function aujourdhui(): string {
   return new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+}
+
+/** Heure à Paris (HH:MM) d'un instant ISO renvoyé par l'API. */
+export function heureDe(instant: string | null | undefined): string {
+  if (!instant) return '';
+  return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(
+    new Date(instant),
+  );
 }
 
 /** « 08:00:00 » → « 08:00 ». */

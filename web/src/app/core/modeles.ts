@@ -89,4 +89,35 @@ export interface CreerTournee {
   chauffeurId: string;
   vehiculeId?: string | null;
   commandeIds: string[];
+  /** Heure prévue de chaque arrêt (HH:MM), dans l'ordre de commandeIds. */
+  heuresPrevues?: string[] | null;
+}
+
+export interface ArretPropose {
+  commandeId: string;
+  clientNom: string;
+  adresse: string;
+  heurePrevue: string | null;
+  debutCreneau: string | null;
+  finCreneau: string | null;
+  retardMinutes: number;
+}
+
+export interface TourneeProposee {
+  chauffeurId: string;
+  chauffeurNom: string;
+  depart: string;
+  retour: string | null;
+  distanceKm: number;
+  conduiteMinutes: number;
+  arrets: ArretPropose[];
+}
+
+export interface PropositionTournees {
+  date: string;
+  tournees: TourneeProposee[];
+  nonPlanifiees: { commandeId: string; clientNom: string; adresse: string; raison: string }[];
+  remarques: string[];
+  trajetsEstimes: boolean;
+  realisable: boolean;
 }

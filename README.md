@@ -16,6 +16,7 @@ que le chauffeur voit dans sa tournée du jour, puis valide avec une preuve.
 │       ├── tenants/                entreprises clientes, utilisateurs, chauffeurs
 │       ├── commandes/              clients livrés et commandes
 │       ├── tournees/               tournées, arrêts, preuves, incidents
+│       ├── optimisation/           répartition et ordre des arrêts (Timefold + OSRM)
 │       └── shared/security/        sécurité JWT (Keycloak)
 ├── web/                            back-office Angular 21 (voir web/README.md)
 ├── mobile/                         app chauffeur Kotlin Multiplatform (phase 4)
@@ -121,6 +122,27 @@ curl -s -X POST $API/commandes/import-ia/analyse -H "Authorization: Bearer $GERA
 
 Chaque analyse est un appel payant à l'API Claude ; les tests utilisent une doublure et n'en font aucun.
 
+## Optimisation des tournées
+
+Sur l'écran Tournées du back-office, **Optimiser automatiquement** (`POST /api/optimisation?date=`)
+répartit les commandes à planifier entre les chauffeurs libres ce jour-là et ordonne leurs arrêts.
+Le gérant relit la proposition (heure prévue de chaque arrêt, retards éventuels, commandes
+écartées), puis la valide : les tournées sont créées avec ces heures prévues.
+
+- **Géocodage** : les adresses sans coordonnées sont localisées par la Géoplateforme de l'IGN
+  (gratuit, sans clé, France uniquement) et les coordonnées sont enregistrées sur le client.
+  Une adresse introuvable est écartée et signalée.
+- **Trajets** : OSRM, en local (voir [infra/osrm/README.md](infra/osrm/README.md)). Sans OSRM,
+  les trajets sont estimés à vol d'oiseau et le back-office l'indique.
+- **Timefold** (module `optimisation`) : respecter les créneaux et une journée de 10 h au plus
+  (contraintes dures), puis rouler le moins possible. Calcul limité à 10 s
+  (`tournees.optimisation.duree-max`).
+- **Dépôt** : point de départ et de retour des chauffeurs, avec l'heure de départ (7 h par défaut),
+  dans la table `tenant` (migration `V2`). Le dépôt de démo est place Bellecour à Lyon.
+
+Pas encore pris en compte : la capacité des véhicules (les commandes n'ont pas de poids) et
+les horaires propres à chaque chauffeur.
+
 ## Tests
 
 ```bash
@@ -162,4 +184,4 @@ vers Spring Boot 4 demandera d'adapter quelques dépendances.
 1. Semaine 1 : faire tourner ce projet, pousser sur GitHub, vérifier que la CI est verte,
    et tester le prototype GPS sur téléphone.
 2. Semaines 3–4 : import CSV ✅ et import IA ✅ des commandes, back-office Angular ✅.
-3. Semaines 5–6 : optimisation Timefold + OSRM (ajouter `osrm` au docker-compose).
+3. Semaines 5–6 : optimisation Timefold + OSRM ✅.

@@ -74,3 +74,25 @@ h3 {
   background: #e7eefc;
   color: var(--principal-fonce);
 }
+
+.entete-section {
+  margin: 1.5rem 0 0.75rem;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.proposition {
+  border-left: 4px solid var(--principal);
+
+  .tournee-proposee {
+    margin-bottom: 1.25rem;
+  }
+}
+
+.retard {
+  margin-left: 0.4rem;
+  background: var(--erreur-fond);
+  color: var(--erreur);
+}
