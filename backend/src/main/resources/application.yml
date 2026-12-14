@@ -63,6 +63,12 @@ tournees:
   osrm:
     # Voir infra/osrm/README.md ; sans OSRM, les trajets sont estimés à vol d'oiseau
     url: http://localhost:5000
+  stockage:
+    # MinIO (infra/docker-compose.yml) : photos des preuves de livraison
+    url: http://localhost:9000
+    utilisateur: tournees
+    mot-de-passe: tournees-secret
+    bucket: preuves-livraison
   optimisation:
     # Temps de calcul maximal, et arrêt anticipé si la solution ne s'améliore plus
     duree-max: 10s

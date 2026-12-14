@@ -19,7 +19,7 @@ que le chauffeur voit dans sa tournée du jour, puis valide avec une preuve.
 │       ├── optimisation/           répartition et ordre des arrêts (Timefold + OSRM)
 │       └── shared/security/        sécurité JWT (Keycloak)
 ├── web/                            back-office Angular 21 (voir web/README.md)
-├── mobile/                         app chauffeur Kotlin Multiplatform (phase 4)
+├── mobile/chauffeur/               app chauffeur Kotlin Multiplatform (Android + iOS)
 └── .github/workflows/backend.yml   build + tests à chaque push
 ```
 
@@ -83,9 +83,13 @@ curl -s -X POST $API/tournees -H "Authorization: Bearer $GERANT" \
 
 # Le chauffeur voit sa tournée et valide le premier arrêt
 ARRET=$(curl -s $API/chauffeurs/moi/tournee-du-jour -H "Authorization: Bearer $CHAUFFEUR" | jq -r '.arrets[0].id')
+# La preuve (photo ou signature) est d'abord envoyée dans MinIO ; la clé reçue est citée à la validation
+printf '\x89PNG\r\n\x1a\n' > /tmp/preuve.png
+CLE=$(curl -s -X POST $API/arrets/$ARRET/photo -H "Authorization: Bearer $CHAUFFEUR" \
+  -F "fichier=@/tmp/preuve.png;type=image/png" | jq -r .cle)
 curl -s -X POST $API/arrets/$ARRET/livrer -H "Authorization: Bearer $CHAUFFEUR" \
   -H "Content-Type: application/json" \
-  -d '{"signatureCle":"signatures/demo.png","nomReceptionnaire":"Paul"}' | jq
+  -d "{\"photoCle\":\"$CLE\",\"nomReceptionnaire\":\"Paul\"}" | jq
 ```
 
 Ouvre ensuite Kafka UI : les topics `orders.created`, `routes.planned` et `delivery.events`
@@ -147,6 +151,24 @@ Le gérant relit la proposition (heure prévue de chaque arrêt, retards éventu
 Pas encore pris en compte : la capacité des véhicules dans le calcul (les commandes n'ont pas de
 poids) et les horaires propres à chaque chauffeur.
 
+## App chauffeur
+
+L'app mobile (`mobile/chauffeur`, voir son [README](mobile/README.md)) permet au chauffeur de :
+
+- se connecter avec son compte Keycloak ;
+- voir sa tournée du jour dans l'ordre, avec l'heure prévue, le créneau et le prochain arrêt ;
+- lancer la navigation (Google Maps, Waze, Plans) vers l'adresse ;
+- valider une livraison avec une photo (stockée dans MinIO, bucket `preuves-livraison`) ;
+- signaler un problème (client absent, refus, adresse introuvable…) ;
+- partager sa position GPS pendant la tournée (envoyée toutes les 30 s, conservée hors réseau).
+
+Côté serveur :
+
+- `POST /api/arrets/{id}/photo` (multipart `fichier`) renvoie la clé à citer dans `/livrer` ;
+  une clé qui n'appartient pas à l'arrêt est refusée ;
+- `POST /api/chauffeurs/moi/positions` reçoit les positions par lots (500 au plus) ;
+- `GET /api/chauffeurs/positions` (gérant) donne la dernière position de chaque chauffeur.
+
 ## Tests
 
 ```bash
@@ -189,3 +211,5 @@ vers Spring Boot 4 demandera d'adapter quelques dépendances.
    et tester le prototype GPS sur téléphone.
 2. Semaines 3–4 : import CSV ✅ et import IA ✅ des commandes, back-office Angular ✅.
 3. Semaines 5–6 : optimisation Timefold + OSRM ✅.
+4. Semaines 7–8 : app chauffeur (tournée, navigation, photo, incident, GPS) ✅ — reste à
+   l'essayer sur un vrai téléphone et à suivre les chauffeurs sur une carte dans le back-office.

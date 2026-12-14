@@ -53,6 +53,10 @@ class ReglesMetierTest {
     @Autowired
     JdbcTemplate jdbc;
 
+    /** MinIO n'est pas démarré pendant les tests : les fichiers ne sont pas réellement écrits. */
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.tournees.tournees.StockagePhotos stockage;
+
     static RequestPostProcessor gerant() {
         return jwt().jwt(j -> j.subject(GERANT)).authorities(new SimpleGrantedAuthority("ROLE_GERANT"));
     }
@@ -66,6 +70,17 @@ class ReglesMetierTest {
     }
 
     // ---------- Aides ----------
+
+    /** Envoie une image pour l'arrêt, comme l'app avant de valider ; renvoie la clé à citer dans la preuve. */
+    String fichierPreuve(String arretId) throws Exception {
+        String reponse = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .multipart("/api/arrets/{id}/photo", arretId)
+                .file(new org.springframework.mock.web.MockMultipartFile("fichier", "preuve.png", "image/png", new byte[] {1}))
+                .with(chauffeur()))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(reponse, "$.cle");
+    }
 
     String creerCommande(RequestPostProcessor qui, String clientNom) throws Exception {
         String corps = """
@@ -118,7 +133,7 @@ class ReglesMetierTest {
 
             mvc.perform(post("/api/arrets/{id}/livrer", arret1).with(chauffeur())
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"photoCle\": \"photos/arret1.jpg\", \"nomReceptionnaire\": \"Paul\"}"))
+                    .content("{\"photoCle\": \"%s\", \"nomReceptionnaire\": \"Paul\"}".formatted(fichierPreuve(arret1))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.statut").value("LIVRE"));
 
@@ -138,7 +153,8 @@ class ReglesMetierTest {
         @DisplayName("Une livraison rejouée (app hors ligne) ne crée pas de deuxième preuve")
         void livraisonIdempotente() throws Exception {
             String arret = nouvelArret();
-            String preuve = "{\"signatureCle\": \"sig/test.png\", \"horodatage\": \"2026-12-10T08:15:00Z\"}";
+            String preuve = "{\"signatureCle\": \"%s\", \"horodatage\": \"2026-12-10T08:15:00Z\"}"
+                .formatted(fichierPreuve(arret));
 
             for (int envoi = 0; envoi < 2; envoi++) {
                 mvc.perform(post("/api/arrets/{id}/livrer", arret).with(chauffeur())
@@ -164,7 +180,8 @@ class ReglesMetierTest {
         void incidentSurArretLivre() throws Exception {
             String arret = nouvelArret();
             mvc.perform(post("/api/arrets/{id}/livrer", arret).with(chauffeur())
-                    .contentType(MediaType.APPLICATION_JSON).content("{\"signatureCle\": \"sig/a.png\"}"))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"signatureCle\": \"%s\"}".formatted(fichierPreuve(arret))))
                 .andExpect(status().isOk());
 
             mvc.perform(post("/api/arrets/{id}/incident", arret).with(chauffeur())

@@ -118,6 +118,13 @@ public class TourneeService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Une photo ou une signature est obligatoire");
         }
         Arret arret = arretDuChauffeurConnecte(arretId);
+        // Une preuve ne peut citer que des fichiers envoyés pour cet arrêt (POST /api/arrets/{id}/photo)
+        String prefixe = SuiviChauffeurService.prefixeFichiers(arret.getTournee().getTenantId(), arret.getId());
+        for (String cle : new String[] {demande.photoCle(), demande.signatureCle()}) {
+            if (cle != null && !cle.isBlank() && !cle.startsWith(prefixe)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ce fichier n'appartient pas à cette livraison");
+            }
+        }
         Instant horodatage = demande.horodatage() != null ? demande.horodatage() : Instant.now();
 
         boolean nouvelleLivraison;
@@ -159,13 +166,20 @@ public class TourneeService {
         return ArretView.of(arret);
     }
 
-    private UUID chauffeurConnecte() {
+    /** Dossier des fichiers de preuve d'un arrêt du chauffeur connecté (404 si l'arrêt n'est pas à lui). */
+    @Transactional(readOnly = true)
+    String prefixeFichiersDeLArret(UUID arretId) {
+        Arret arret = arretDuChauffeurConnecte(arretId);
+        return SuiviChauffeurService.prefixeFichiers(arret.getTournee().getTenantId(), arret.getId());
+    }
+
+    UUID chauffeurConnecte() {
         return chauffeurService.chauffeurIdDeUtilisateur(currentTenant.userId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Ce compte n'est pas un chauffeur"));
     }
 
     /** Un chauffeur ne peut agir que sur les arrêts de ses propres tournées. */
-    private Arret arretDuChauffeurConnecte(UUID arretId) {
+    Arret arretDuChauffeurConnecte(UUID arretId) {
         UUID chauffeurId = chauffeurConnecte();
         Arret arret = arrets.findById(arretId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
