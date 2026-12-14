@@ -11,6 +11,7 @@ import {
   PropositionImportIa,
   PropositionTournees,
   RapportImport,
+  SuiviDuJour,
   Tournee,
   Vehicule,
 } from './modeles';
@@ -70,6 +71,10 @@ export class Api {
 
   supprimerVehicule(id: string): Observable<void> {
     return this.http.delete<void>(`/api/vehicules/${id}`);
+  }
+
+  suivi(date: string): Observable<SuiviDuJour> {
+    return this.http.get<SuiviDuJour>('/api/suivi', { params: { date } });
   }
 
   tournees(date: string): Observable<Tournee[]> {

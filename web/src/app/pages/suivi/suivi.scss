@@ -1,0 +1,151 @@
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.suivi {
+  display: grid;
+  grid-template-columns: 20rem 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .suivi {
+    grid-template-columns: 1fr;
+  }
+}
+
+aside {
+  max-height: calc(100vh - 11rem);
+  overflow-y: auto;
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li + li {
+    margin-top: 0.5rem;
+  }
+}
+
+.carte-suivi {
+  height: calc(100vh - 11rem);
+  min-height: 26rem;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+}
+
+.resume {
+  margin: 0 0 0.75rem;
+}
+
+.tout-voir {
+  margin-bottom: 0.5rem;
+}
+
+.tournee {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--bordure);
+  border-left: 5px solid var(--couleur);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover,
+  &.choisie {
+    border-color: var(--couleur);
+    box-shadow: 0 0 0 1px var(--couleur);
+  }
+}
+
+.nom {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pastille {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--couleur);
+}
+
+.immat {
+  font-size: 0.85rem;
+}
+
+.progression {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.jauge {
+  flex: 1;
+  height: 0.45rem;
+  background: var(--bordure);
+  border-radius: 1rem;
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--couleur);
+  }
+}
+
+.texte-echec {
+  color: var(--erreur);
+  font-weight: 600;
+}
+
+.termine {
+  color: var(--succes);
+  font-weight: 600;
+}
+
+.position {
+  font-size: 0.85rem;
+  color: var(--succes);
+
+  &.ancienne {
+    color: var(--attention);
+  }
+}
+
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+
+  span {
+    width: 1.3rem;
+    height: 1.3rem;
+    font-size: 0.7rem;
+    --couleur: var(--texte-doux);
+  }
+}

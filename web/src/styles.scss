@@ -179,3 +179,56 @@ table {
   border: 1px dashed var(--bordure);
   border-radius: 8px;
 }
+
+/* Marqueurs de la carte de suivi (créés par Leaflet hors des composants Angular) */
+.marque-arret,
+.marque-depot,
+.marque-chauffeur {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  font: 700 0.75rem/1 system-ui, sans-serif;
+}
+
+.marque-arret {
+  border: 3px solid var(--couleur, var(--texte-doux));
+  background: #fff;
+  color: var(--texte);
+
+  &.livre {
+    background: var(--succes);
+    color: #fff;
+  }
+
+  &.echec {
+    background: var(--erreur);
+    color: #fff;
+  }
+
+  &.annule {
+    background: #9ca3af;
+    color: #fff;
+  }
+}
+
+.marque-depot {
+  border-radius: 4px;
+  background: var(--fond-entete);
+  color: #fff;
+}
+
+.marque-chauffeur {
+  border: 3px solid #fff;
+  background: var(--couleur);
+  color: #fff;
+  font-size: 0.8rem;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 45%);
+
+  &.ancienne {
+    opacity: 0.5;
+  }
+}

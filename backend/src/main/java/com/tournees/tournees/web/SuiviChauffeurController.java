@@ -1,17 +1,19 @@
 package com.tournees.tournees.web;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-
 import com.tournees.tournees.PositionRecue;
-import com.tournees.tournees.SuiviChauffeurService;
+import com.tournees.tournees.SuiviCarteService;
 import com.tournees.tournees.SuiviChauffeurService.DernierePosition;
-
+import com.tournees.tournees.SuiviChauffeurService;
+import com.tournees.tournees.SuiviDuJour;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,10 +33,14 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api")
 class SuiviChauffeurController {
 
-    private final SuiviChauffeurService suivi;
+    private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
 
-    SuiviChauffeurController(SuiviChauffeurService suivi) {
+    private final SuiviChauffeurService suivi;
+    private final SuiviCarteService carte;
+
+    SuiviChauffeurController(SuiviChauffeurService suivi, SuiviCarteService carte) {
         this.suivi = suivi;
+        this.carte = carte;
     }
 
     /** Étape 1 de la livraison : envoyer la photo. Renvoie la clé à mettre dans photoCle à l'étape 2. */
@@ -59,5 +66,12 @@ class SuiviChauffeurController {
     @PreAuthorize("hasRole('GERANT')")
     List<DernierePosition> dernieresPositions() {
         return suivi.dernieresPositions();
+    }
+
+    /** Carte de suivi du gérant : tournées d'une date (aujourd'hui par défaut), arrêts et positions. */
+    @GetMapping("/suivi")
+    @PreAuthorize("hasRole('GERANT')")
+    SuiviDuJour suivi(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return carte.suivi(date != null ? date : LocalDate.now(PARIS));
     }
 }

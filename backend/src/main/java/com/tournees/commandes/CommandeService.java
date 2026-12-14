@@ -4,6 +4,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -148,6 +150,29 @@ public class CommandeService {
         UUID tenantId = currentTenant.tenantId();
         List<Commande> duJour = commandes.findByTenantIdAndDateLivraisonOrderByCreeLe(tenantId, date);
         return enVues(duJour);
+    }
+
+    /**
+     * Position du client de chaque commande, pour la carte de suivi.
+     * Les commandes dont le client n'est pas localisé sont absentes du résultat.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, Coordonnees> coordonneesDesCommandes(UUID tenantId, Collection<UUID> commandeIds) {
+        if (commandeIds.isEmpty()) {
+            return Map.of();
+        }
+        List<Commande> trouvees = commandes.findByTenantIdAndIdIn(tenantId, commandeIds);
+        Map<UUID, Client> clientsParId = clients.findAllById(trouvees.stream().map(Commande::getClientId).toList())
+            .stream()
+            .collect(Collectors.toMap(Client::getId, Function.identity()));
+        Map<UUID, Coordonnees> resultat = new HashMap<>();
+        for (Commande commande : trouvees) {
+            Client client = clientsParId.get(commande.getClientId());
+            if (client != null && client.estLocalise()) {
+                resultat.put(commande.getId(), new Coordonnees(client.getLatitude(), client.getLongitude()));
+            }
+        }
+        return resultat;
     }
 
     /**

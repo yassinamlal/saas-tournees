@@ -34,4 +34,13 @@ interface PositionChauffeurRepository extends JpaRepository<PositionChauffeur, U
           and p.horodatage = (select max(q.horodatage) from PositionChauffeur q where q.chauffeurId = p.chauffeurId)
         """)
     List<PositionChauffeur> dernieresParChauffeur(UUID tenantId);
+
+    // La dernière position de chaque chauffeur mesurée entre debut (inclus) et fin (exclu) : la journée suivie sur la carte
+    @org.springframework.data.jpa.repository.Query("""
+        select p from PositionChauffeur p
+        where p.tenantId = :tenantId
+          and p.horodatage = (select max(q.horodatage) from PositionChauffeur q
+                              where q.chauffeurId = p.chauffeurId and q.horodatage >= :debut and q.horodatage < :fin)
+        """)
+    List<PositionChauffeur> dernieresParChauffeurEntre(UUID tenantId, java.time.Instant debut, java.time.Instant fin);
 }
