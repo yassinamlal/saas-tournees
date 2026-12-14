@@ -1,5 +1,12 @@
 package com.tournees;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+
+import com.tournees.tournees.StockagePhotos;
+
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -39,6 +46,10 @@ class TourneeFlowTest {
 
     @Autowired
     MockMvc mvc;
+
+    /** MinIO n'est pas démarré pendant les tests : les fichiers ne sont pas réellement écrits. */
+    @MockitoBean
+    StockagePhotos stockage;
 
     static RequestPostProcessor gerant() {
         return jwt().jwt(j -> j.subject(GERANT)).authorities(new SimpleGrantedAuthority("ROLE_GERANT"));
@@ -87,10 +98,16 @@ class TourneeFlowTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.arrets[0].clientNom").value("Restaurant Le Midi"));
 
-        // 4. Il valide la livraison avec une signature
+        // 4. Il envoie la signature (image), puis valide la livraison avec la clé reçue
+        String reponseSignature = mvc.perform(multipart("/api/arrets/{id}/photo", arretId)
+                .file(new MockMultipartFile("fichier", "signature.png", "image/png", new byte[] {1, 2, 3}))
+                .with(chauffeur()))
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        String signatureCle = JsonPath.read(reponseSignature, "$.cle");
         String preuve = """
-            {"signatureCle": "signatures/test.png", "nomReceptionnaire": "Paul"}
-            """;
+            {"signatureCle": "%s", "nomReceptionnaire": "Paul"}
+            """.formatted(signatureCle);
         mvc.perform(post("/api/arrets/{id}/livrer", arretId).with(chauffeur())
                 .contentType(MediaType.APPLICATION_JSON).content(preuve))
             .andExpect(status().isOk())

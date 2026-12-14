@@ -24,3 +24,14 @@ interface PreuveLivraisonRepository extends JpaRepository<PreuveLivraison, UUID>
 
 interface IncidentRepository extends JpaRepository<Incident, UUID> {
 }
+
+interface PositionChauffeurRepository extends JpaRepository<PositionChauffeur, UUID> {
+
+    /** La position la plus récente de chaque chauffeur de l'entreprise. */
+    @org.springframework.data.jpa.repository.Query("""
+        select p from PositionChauffeur p
+        where p.tenantId = :tenantId
+          and p.horodatage = (select max(q.horodatage) from PositionChauffeur q where q.chauffeurId = p.chauffeurId)
+        """)
+    List<PositionChauffeur> dernieresParChauffeur(UUID tenantId);
+}

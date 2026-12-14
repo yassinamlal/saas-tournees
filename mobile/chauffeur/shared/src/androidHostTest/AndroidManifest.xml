@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tests sur le PC : l'écran de retour de Keycloak (bibliothèque OIDC) n'y sert pas et demande
+     un paramètre (oidcRedirectScheme) fourni seulement par l'application. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity
+            android:name="org.publicvalue.multiplatform.oidc.appsupport.HandleRedirectActivity"
+            tools:node="remove" />
+    </application>
+</manifest>
