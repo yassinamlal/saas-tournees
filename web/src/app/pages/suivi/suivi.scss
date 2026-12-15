@@ -149,3 +149,59 @@ aside {
     --couleur: var(--texte-doux);
   }
 }
+
+.arrets {
+  list-style: none;
+  margin: 0.4rem 0 0 0.75rem;
+  padding: 0 0 0 0.5rem;
+  border-left: 3px solid var(--couleur);
+
+  li + li {
+    margin-top: 0.15rem;
+  }
+}
+
+.arret {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.3rem 0.4rem;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: #fff;
+  }
+}
+
+.rang {
+  font-weight: 700;
+  min-width: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.client {
+  flex: 1;
+}
+
+.etat {
+  font-size: 0.8rem;
+  color: var(--texte-doux);
+  white-space: nowrap;
+}
+
+.etat-livre {
+  color: var(--succes);
+  font-weight: 600;
+}
+
+.etat-echec {
+  color: var(--erreur);
+  font-weight: 600;
+}

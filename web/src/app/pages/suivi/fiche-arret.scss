@@ -1,0 +1,81 @@
+.fiche {
+  background: #fff;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  padding: 0.75rem 1rem 1rem;
+}
+
+.retour {
+  margin-bottom: 0.5rem;
+}
+
+h2 {
+  margin: 0.25rem 0;
+}
+
+h3 {
+  font-size: 1rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.adresse {
+  margin: 0 0 0.5rem;
+}
+
+.statut {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  margin-right: 0.4rem;
+  border-radius: 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--bordure);
+}
+
+.statut-livre {
+  background: var(--succes-fond);
+  color: var(--succes);
+}
+
+.statut-echec {
+  background: var(--erreur-fond);
+  color: var(--erreur);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 0.75rem;
+  margin: 0;
+}
+
+dt {
+  color: var(--texte-doux);
+}
+
+dd {
+  margin: 0;
+}
+
+.suspect,
+.motif {
+  color: var(--erreur);
+  font-weight: 600;
+}
+
+.image img,
+.signature {
+  display: block;
+  width: 100%;
+  margin-top: 0.75rem;
+  border-radius: 6px;
+  border: 1px solid var(--bordure);
+}
+
+.signature {
+  background: #fff;
+}
+
+.doux + .doux {
+  margin-left: 0.3rem;
+}

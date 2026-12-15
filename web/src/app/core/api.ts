@@ -7,6 +7,7 @@ import {
   Commande,
   CreerCommande,
   CreerTournee,
+  DetailArret,
   EnregistrerVehicule,
   PropositionImportIa,
   PropositionTournees,
@@ -71,6 +72,15 @@ export class Api {
 
   supprimerVehicule(id: string): Observable<void> {
     return this.http.delete<void>(`/api/vehicules/${id}`);
+  }
+
+  detailArret(id: string): Observable<DetailArret> {
+    return this.http.get<DetailArret>(`/api/arrets/${id}`);
+  }
+
+  /** Photo ou signature d'une livraison ; chargée avec le jeton, puis affichée via une URL locale. */
+  fichierPreuve(id: string, type: 'photo' | 'signature'): Observable<Blob> {
+    return this.http.get(`/api/arrets/${id}/${type}`, { responseType: 'blob' });
   }
 
   suivi(date: string): Observable<SuiviDuJour> {
