@@ -123,4 +123,20 @@ class CommandeCsvParserTest {
         assertThat(analyser("client;adresse;date\n").erreurs()).singleElement()
             .satisfies(e -> assertThat(e.message()).contains("Aucune commande"));
     }
+
+    @Test
+    void litLEmailDuClientEtRefuseUneAdresseInvalide() {
+        var analyse = analyser("""
+            Client;Adresse;Date;Courriel
+            Café A;1 rue A, Lyon;15/12/2026; Contact@Cafe-A.fr
+            Café B;2 rue B, Lyon;15/12/2026;
+            Café C;3 rue C, Lyon;15/12/2026;pas-un-email
+            """);
+
+        assertThat(analyse.commandes()).hasSize(2);
+        assertThat(analyse.commandes().get(0).clientEmail()).isEqualTo("contact@cafe-a.fr");
+        assertThat(analyse.commandes().get(1).clientEmail()).isNull();
+        assertThat(analyse.erreurs()).singleElement()
+            .satisfies(e -> assertThat(e.message()).isEqualTo("Adresse e-mail invalide « pas-un-email »"));
+    }
 }

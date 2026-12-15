@@ -35,7 +35,20 @@ spring:
     bootstrap-servers: localhost:9092
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      # Spring Modulith a déjà converti l'événement en JSON (octets) : on l'envoie tel quel
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+    consumer:
+      # Premier démarrage du groupe : reprendre au début du topic. Les événements de plus de
+      # 24 h sont ignorés par les notifications, et les offsets lus sont ensuite mémorisés.
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # Le JSON est décodé par le consommateur, selon l'en-tête « evenement »
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+
+  # Notifications des clients : Mailpit en développement (http://localhost:8025)
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
 
   security:
     oauth2:
@@ -52,6 +65,10 @@ spring:
       republish-outstanding-events-on-restart: true
 
 tournees:
+  notifications:
+    # false : aucun e-mail n'est envoyé (le consommateur Kafka ne démarre pas)
+    actives: true
+    expediteur: notifications@tournees.local
   ia:
     # Import IA des commandes. Identifiants : ANTHROPIC_API_KEY ou « ant auth login ».
     modele: claude-opus-5-5

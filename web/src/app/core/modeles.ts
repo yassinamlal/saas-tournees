@@ -14,6 +14,8 @@ export interface Commande {
   statut: StatutCommande;
   source: SourceCommande;
   notes: string | null;
+  /** E-mail du client, pour le prévenir de sa livraison. */
+  clientEmail: string | null;
 }
 
 /** Corps de POST /api/commandes et des commandes confirmées par l'import IA. */
@@ -24,6 +26,7 @@ export interface CreerCommande {
   debutCreneau?: string | null;
   finCreneau?: string | null;
   notes?: string | null;
+  clientEmail?: string | null;
 }
 
 export interface RapportImport {
@@ -40,6 +43,7 @@ export interface CommandeProposee {
   debutCreneau: string | null;
   finCreneau: string | null;
   notes: string | null;
+  clientEmail: string | null;
   complete: boolean;
   alertes: string[];
 }

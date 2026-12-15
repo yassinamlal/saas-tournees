@@ -9,7 +9,7 @@ que le chauffeur voit dans sa tournée du jour, puis valide avec une preuve.
 ```
 .
 ├── infra/
-│   ├── docker-compose.yml          PostgreSQL (pgvector), Kafka (KRaft), Kafka UI, Keycloak, MinIO, Redis
+│   ├── docker-compose.yml          PostgreSQL (pgvector), Kafka (KRaft), Kafka UI, Keycloak, MinIO, Mailpit, Redis
 │   └── keycloak/tournees-realm.json  realm, rôles, clients et comptes de démo
 ├── backend/                        Java 21, Spring Boot 3.5, Spring Modulith
 │   └── src/main/java/com/tournees/
@@ -53,6 +53,7 @@ npm start
 | Keycloak (admin) | http://localhost:8081 | admin / admin |
 | Kafka UI | http://localhost:8090 | — |
 | MinIO (console) | http://localhost:9001 | tournees / tournees-secret |
+| Mailpit (e-mails envoyés) | http://localhost:8025 | — |
 | PostgreSQL | localhost:5432, base `tournees` | tournees / tournees |
 
 Comptes de démo (realm `tournees`) : `gerant@demo.fr` / `demo` et `chauffeur@demo.fr` / `demo`.
@@ -192,6 +193,34 @@ qui vérifie que l'arrêt appartient à l'entreprise).
 Les tuiles viennent des serveurs d'OpenStreetMap, ce qui convient au développement ; en
 production, il faudra un fournisseur de tuiles (MapTiler, Stadia…) ou un serveur de tuiles à soi.
 
+## Notifications des clients
+
+Le client livré reçoit un e-mail si sa commande porte une adresse e-mail (champ du
+formulaire, colonne `email` du CSV, ou trouvée par l'import IA) :
+
+| Événement Kafka | E-mail |
+| --- | --- |
+| `TourneePlanifiee` (`routes.planned`) | « Livraison prévue lundi 14 décembre vers 10:30 » |
+| `LivraisonValidee` (`delivery.events`) | « Votre commande a été livrée », avec le réceptionnaire et la photo jointe |
+| `IncidentDeclare` (`delivery.events`) | client absent ou adresse introuvable : ce qu'il doit faire (pas pour un refus) |
+
+Le module `notifications` est le premier consommateur Kafka (groupe `notifications`). Il ne
+connaît pas d'utilisateur connecté : l'entreprise vient de l'événement. Comme Kafka peut
+redélivrer un message, chaque envoi est noté dans la table `notification` sous une clé
+unique (type + arrêt) et n'est jamais refait. Si le serveur de mails ne répond pas, le
+message est retenté 6 fois toutes les 10 s. Les événements de plus de 24 h ne sont pas
+annoncés.
+
+En développement, les e-mails partent vers **Mailpit** (http://localhost:8025), qui les
+garde sans rien envoyer sur Internet. Les clients de démo ont l'adresse fictive
+`contact@client-demo.test`. Pour couper les envois : `tournees.notifications.actives=false`.
+En production, renseigne `MAIL_HOST`, `MAIL_PORT` et les identifiants SMTP d'un fournisseur
+(Brevo, Mailjet, Amazon SES…) dans `spring.mail`.
+
+Les messages Kafka sont du JSON lisible, avec un en-tête `evenement` qui donne leur type
+(ex. `LivraisonValidee`) : c'est ce qui permet de décoder un topic qui transporte plusieurs
+types d'événements.
+
 ## Tests
 
 ```bash
@@ -203,6 +232,8 @@ mvn verify
   documentation dans `target/spring-modulith-docs` (sans Docker).
 - `TourneeFlowTest` joue le parcours complet sur un vrai PostgreSQL et un vrai Kafka
   démarrés par Testcontainers (Docker requis).
+- `NotificationsTest` suit un événement jusqu'à l'e-mail (vrai Kafka, messagerie simulée),
+  et vérifie qu'un message redélivré n'envoie pas deux fois le même e-mail.
 
 ## Choix techniques à connaître
 
@@ -236,3 +267,4 @@ vers Spring Boot 4 demandera d'adapter quelques dépendances.
 3. Semaines 5–6 : optimisation Timefold + OSRM ✅.
 4. Semaines 7–8 : app chauffeur (tournée, navigation, photo, incident, GPS) ✅ — reste à
    l'essayer sur un vrai téléphone. Carte de suivi des chauffeurs dans le back-office ✅.
+5. Notifications des clients par e-mail ✅ (SMS à ajouter derrière l'interface `Messagerie`).

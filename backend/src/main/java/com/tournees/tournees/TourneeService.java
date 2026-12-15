@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import com.tournees.commandes.CommandeService;
@@ -92,6 +93,12 @@ public class TourneeService {
         return tournees.findByTenantIdAndDateTourneeOrderByCreeLe(currentTenant.tenantId(), date).stream()
             .map(TourneeView::of)
             .toList();
+    }
+
+    /** Tournée d'une entreprise donnée, sans utilisateur connecté (consommateurs Kafka). */
+    @Transactional(readOnly = true)
+    public Optional<TourneeView> detailPourEntreprise(UUID tenantId, UUID tourneeId) {
+        return tournees.findByIdAndTenantId(tourneeId, tenantId).map(TourneeView::of);
     }
 
     @Transactional(readOnly = true)

@@ -48,6 +48,8 @@ final class CommandeCsvParser {
         Map.entry("fin", "fin"), Map.entry("fin_creneau", "fin"), Map.entry("heure_fin", "fin"),
         Map.entry("notes", "notes"), Map.entry("note", "notes"), Map.entry("commentaire", "notes"),
         Map.entry("consignes", "notes"),
+        Map.entry("email", "email"), Map.entry("e_mail", "email"), Map.entry("mail", "email"),
+        Map.entry("courriel", "email"), Map.entry("email_client", "email"),
         Map.entry("latitude", "latitude"), Map.entry("lat", "latitude"),
         Map.entry("longitude", "longitude"), Map.entry("lng", "longitude"), Map.entry("lon", "longitude"));
 
@@ -106,12 +108,13 @@ final class CommandeCsvParser {
             Double latitude = l.nombre("latitude");
             Double longitude = l.nombre("longitude");
             String notes = l.texte("notes");
+            String email = l.email("email");
 
             if (debut != null && fin != null && !debut.isBefore(fin)) {
                 erreurs.add(new ErreurLigne(ligne.numero(), "Le début du créneau doit être avant la fin"));
             }
             if (!l.aDesErreurs()) {
-                commandes.add(new CreerCommande(client, adresse, latitude, longitude, date, debut, fin, notes));
+                commandes.add(new CreerCommande(client, adresse, latitude, longitude, date, debut, fin, notes, email));
             }
         }
         return new Analyse(donnees.size(), commandes, erreurs);
@@ -144,6 +147,15 @@ final class CommandeCsvParser {
             }
             String valeur = ligne.valeurs().get(index).strip();
             return valeur.isEmpty() ? null : valeur;
+        }
+
+        String email(String champ) {
+            String valeur = AdresseEmail.normaliser(texte(champ));
+            if (valeur != null && !AdresseEmail.estValide(valeur)) {
+                erreur("Adresse e-mail invalide « " + valeur + " »");
+                return null;
+            }
+            return valeur;
         }
 
         String texteObligatoire(String champ, int longueurMax) {

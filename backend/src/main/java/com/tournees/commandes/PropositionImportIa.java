@@ -29,6 +29,7 @@ public record PropositionImportIa(List<CommandeProposee> commandes, List<String>
         LocalTime debutCreneau,
         LocalTime finCreneau,
         String notes,
+        String clientEmail,
         boolean complete,
         List<String> alertes) {
     }
@@ -102,7 +103,12 @@ public record PropositionImportIa(List<CommandeProposee> commandes, List<String>
             fin = null;
         }
 
-        return new CommandeProposee(client, adresse, date, debut, fin, texte(brute.notes()), complete, alertes);
+        String email = AdresseEmail.normaliser(texte(brute.clientEmail()));
+        if (email != null && !AdresseEmail.estValide(email)) {
+            alertes.add("Adresse e-mail illisible « " + email + " » : non reprise");
+            email = null;
+        }
+        return new CommandeProposee(client, adresse, date, debut, fin, texte(brute.notes()), email, complete, alertes);
     }
 
     /** Une heure illisible est ignorée (le créneau est facultatif) mais signalée. */

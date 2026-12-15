@@ -95,6 +95,11 @@
               Fin
               <input type="time" [(ngModel)]="l.finCreneau" (ngModelChange)="modifie()" />
             </label>
+            <label>
+              E-mail du client
+              <input type="email" [(ngModel)]="l.clientEmail" (ngModelChange)="modifie()" maxlength="254"
+                     [class.invalide]="l.clientEmail.trim() && !emailValide(l.clientEmail)" />
+            </label>
             <label class="pleine">
               Notes
               <textarea rows="2" [(ngModel)]="l.notes"></textarea>

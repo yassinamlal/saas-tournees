@@ -20,6 +20,15 @@ public class EntrepriseService {
         this.jdbc = jdbc;
     }
 
+    /** Nom de l'entreprise, tel que vu par ses clients (expéditeur des notifications). */
+    public String nom(UUID tenantId) {
+        return jdbc.sql("SELECT nom FROM tenant WHERE id = ?")
+            .param(tenantId)
+            .query(String.class)
+            .optional()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Entreprise introuvable"));
+    }
+
     /**
      * Dépôt d'où partent et où reviennent les chauffeurs.
      * Latitude et longitude sont nulles tant que le dépôt n'est pas renseigné.

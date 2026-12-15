@@ -15,6 +15,7 @@ const proposition: PropositionImportIa = {
       debutCreneau: '08:00:00',
       finCreneau: '10:00:00',
       notes: '6 cagettes',
+      clientEmail: 'achats@epicerie-sud.fr',
       complete: true,
       alertes: ['Date déduite de « lundi prochain »'],
     },
@@ -25,6 +26,7 @@ const proposition: PropositionImportIa = {
       debutCreneau: null,
       finCreneau: null,
       notes: null,
+      clientEmail: null,
       complete: false,
       alertes: ['Adresse de livraison manquante'],
     },
@@ -44,10 +46,13 @@ describe('Import IA : conversions', () => {
     expect(problemeLigne(a)).toBeNull();
     expect(problemeLigne(b)).toBe('Adresse manquante');
     expect(problemeLigne({ ...a, debutCreneau: '12:00', finCreneau: '09:00' })).toBe('Créneau incohérent');
+    expect(problemeLigne({ ...a, clientEmail: 'achats chez epicerie' })).toBe('E-mail invalide');
+    expect(problemeLigne({ ...a, clientEmail: '' })).toBeNull();
   });
 
   it('envoie des valeurs nettoyées au backend', () => {
-    const ligne: LigneProposee = { ...versLignes(proposition)[0], clientNom: '  Épicerie Sud ', notes: ' ', finCreneau: '' };
+    const ligne: LigneProposee = { ...versLignes(proposition)[0], clientNom: '  Épicerie Sud ', notes: ' ', finCreneau: '',
+      clientEmail: ' achats@epicerie-sud.fr ' };
     expect(versCommande(ligne)).toEqual({
       clientNom: 'Épicerie Sud',
       adresse: '4 place Bellecour, Lyon',
@@ -55,7 +60,9 @@ describe('Import IA : conversions', () => {
       debutCreneau: '08:00',
       finCreneau: null,
       notes: null,
+      clientEmail: 'achats@epicerie-sud.fr',
     });
+    expect(versCommande({ ...ligne, clientEmail: '  ' }).clientEmail).toBeNull();
   });
 });
 
@@ -112,6 +119,7 @@ describe('Import IA : écran', () => {
         debutCreneau: '08:00',
         finCreneau: '10:00',
         notes: '6 cagettes',
+        clientEmail: 'achats@epicerie-sud.fr',
       },
     ]);
     confirmation.flush({ lignesLues: 1, importees: 1, erreurs: [] });

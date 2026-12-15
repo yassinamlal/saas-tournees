@@ -120,6 +120,11 @@
         </dependency>
 
         <!-- Photos des preuves de livraison, stockées dans MinIO (compatible S3) -->
+        <!-- Notifications des clients livrés par e-mail (SMTP ; Mailpit en développement) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
         <dependency>
             <groupId>io.minio</groupId>
             <artifactId>minio</artifactId>

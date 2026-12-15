@@ -18,6 +18,11 @@
         Client *
         <input name="clientNom" [(ngModel)]="nouvelle.clientNom" required maxlength="200" />
       </label>
+      <label>
+        E-mail du client
+        <input type="email" name="clientEmail" [(ngModel)]="nouvelle.clientEmail" maxlength="254"
+               placeholder="pour le prévenir de sa livraison" email />
+      </label>
       <label class="large">
         Adresse de livraison *
         <input name="adresse" [(ngModel)]="nouvelle.adresse" required maxlength="500" />
@@ -71,7 +76,12 @@
     <tbody>
       @for (c of commandes(); track c.id) {
         <tr>
-          <td>{{ c.clientNom }}</td>
+          <td>
+            {{ c.clientNom }}
+            @if (c.clientEmail) {
+              <span class="doux email" [title]="'Prévenu par e-mail : ' + c.clientEmail">✉</span>
+            }
+          </td>
           <td>{{ c.adresse }}</td>
           <td class="nowrap">
             @if (c.debutCreneau || c.finCreneau) {
