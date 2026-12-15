@@ -51,9 +51,9 @@ class ImportIaTest {
     @Test
     void lAnalyseProposeDesCommandesSansRienCreer() throws Exception {
         when(extracteur.extraire(any(), any())).thenReturn(new ExtractionIa(List.of(
-            new CommandeExtraite("Épicerie Sud", "4 place Bellecour, 69002 Lyon", "2032-05-10", "08:00", "10:00",
+            new CommandeExtraite("Épicerie Sud", "", "4 place Bellecour, 69002 Lyon", "2032-05-10", "08:00", "10:00",
                 "6 cagettes de légumes", List.of("Date déduite de « lundi prochain »")),
-            new CommandeExtraite("Bar Nord", "", "2032-05-10", "", "", "", List.of())),
+            new CommandeExtraite("Bar Nord", "", "", "2032-05-10", "", "", "", List.of())),
             List.of("La signature de l'e-mail contient un numéro de téléphone")));
 
         mvc.perform(multipart("/api/commandes/import-ia/analyse")

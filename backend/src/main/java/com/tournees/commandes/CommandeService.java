@@ -137,6 +137,10 @@ public class CommandeService {
             .findFirstByTenantIdAndNomIgnoreCaseAndAdresseIgnoreCase(tenantId, demande.clientNom(), demande.adresse())
             .orElseGet(() -> clients.save(new Client(tenantId, demande.clientNom(), demande.adresse(),
                 demande.latitude(), demande.longitude())));
+        String email = AdresseEmail.normaliser(demande.clientEmail());
+        if (email != null) {
+            client.definirEmail(email);
+        }
 
         Commande commande = commandes.save(new Commande(tenantId, client.getId(), demande.dateLivraison(),
             demande.debutCreneau(), demande.finCreneau(), source, demande.notes()));
@@ -150,6 +154,29 @@ public class CommandeService {
         UUID tenantId = currentTenant.tenantId();
         List<Commande> duJour = commandes.findByTenantIdAndDateLivraisonOrderByCreeLe(tenantId, date);
         return enVues(duJour);
+    }
+
+    /**
+     * Coordonnées du client de chaque commande, pour les notifications. Sans utilisateur connecté
+     * (appelé depuis un consommateur Kafka) : l'entreprise est donnée explicitement.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, ContactClient> contactsDesCommandes(UUID tenantId, Collection<UUID> commandeIds) {
+        if (commandeIds.isEmpty()) {
+            return Map.of();
+        }
+        List<Commande> trouvees = commandes.findByTenantIdAndIdIn(tenantId, commandeIds);
+        Map<UUID, Client> clientsParId = clients.findAllById(trouvees.stream().map(Commande::getClientId).toList())
+            .stream()
+            .collect(Collectors.toMap(Client::getId, Function.identity()));
+        Map<UUID, ContactClient> resultat = new HashMap<>();
+        for (Commande commande : trouvees) {
+            Client client = clientsParId.get(commande.getClientId());
+            if (client != null) {
+                resultat.put(commande.getId(), new ContactClient(client.getNom(), client.getAdresse(), client.getEmail()));
+            }
+        }
+        return resultat;
     }
 
     /**

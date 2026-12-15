@@ -20,6 +20,7 @@ describe('Tournées : choix du véhicule', () => {
     statut: 'A_PLANIFIER',
     source: 'MANUELLE',
     notes: null,
+    clientEmail: null,
   };
 
   const tourneeExistante: Tournee = {

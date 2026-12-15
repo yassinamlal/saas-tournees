@@ -17,7 +17,8 @@ public record CommandeView(
     LocalTime finCreneau,
     StatutCommande statut,
     SourceCommande source,
-    String notes) {
+    String notes,
+    String clientEmail) {
 
     static CommandeView of(Commande commande, Client client) {
         return new CommandeView(
@@ -30,6 +31,7 @@ public record CommandeView(
             commande.getFinCreneau(),
             commande.getStatut(),
             commande.getSource(),
-            commande.getNotes());
+            commande.getNotes(),
+            client.getEmail());
     }
 }

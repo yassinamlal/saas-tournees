@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import { Api, heure, messageErreur } from '../../core/api';
+import { Api, EMAIL_VALIDE, heure, messageErreur } from '../../core/api';
 import { CreerCommande, PropositionImportIa, RapportImport } from '../../core/modeles';
 
 /** Une proposition de l'IA, modifiable par le gérant avant confirmation. */
@@ -15,6 +15,7 @@ export interface LigneProposee {
   debutCreneau: string;
   finCreneau: string;
   notes: string;
+  clientEmail: string;
   alertes: string[];
 }
 
@@ -26,6 +27,7 @@ export function problemeLigne(l: LigneProposee): string | null {
   if (!l.adresse.trim()) return 'Adresse manquante';
   if (!l.dateLivraison) return 'Date manquante';
   if (l.debutCreneau && l.finCreneau && l.debutCreneau >= l.finCreneau) return 'Créneau incohérent';
+  if (l.clientEmail.trim() && !EMAIL_VALIDE.test(l.clientEmail.trim())) return 'E-mail invalide';
   return null;
 }
 
@@ -38,6 +40,7 @@ export function versLignes(proposition: PropositionImportIa): LigneProposee[] {
     debutCreneau: heure(c.debutCreneau),
     finCreneau: heure(c.finCreneau),
     notes: c.notes ?? '',
+    clientEmail: c.clientEmail ?? '',
     alertes: c.alertes,
   }));
 }
@@ -50,6 +53,7 @@ export function versCommande(l: LigneProposee): CreerCommande {
     debutCreneau: l.debutCreneau || null,
     finCreneau: l.finCreneau || null,
     notes: l.notes.trim() || null,
+    clientEmail: l.clientEmail.trim() || null,
   };
 }
 
@@ -64,6 +68,7 @@ export class ImportIa {
 
   protected readonly typesAcceptes = TYPES_ACCEPTES;
   protected readonly probleme = problemeLigne;
+  protected readonly emailValide = (email: string) => EMAIL_VALIDE.test(email.trim());
 
   protected texte = '';
   protected readonly fichier = signal<File | null>(null);

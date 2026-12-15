@@ -133,6 +133,9 @@ export function aujourdhui(): string {
 }
 
 /** Heure à Paris (HH:MM) d'un instant ISO renvoyé par l'API. */
+/** Même règle que le serveur : quelque chose@domaine.extension, sans espace. */
+export const EMAIL_VALIDE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function heureDe(instant: string | null | undefined): string {
   if (!instant) return '';
   return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(

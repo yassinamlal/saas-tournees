@@ -22,6 +22,7 @@ public class Client {
     private Double longitude;
     private String consignes;
     private int tempsServiceMinutes = 10;
+    private String email;
 
     protected Client() {
     }
@@ -33,6 +34,11 @@ public class Client {
         this.adresse = adresse;
         this.latitude = latitude;
         this.longitude = longitude;
+    }
+
+    /** Une nouvelle commande avec un e-mail met à jour celui du client. */
+    void definirEmail(String email) {
+        this.email = email;
     }
 
     void localiser(double latitude, double longitude) {
@@ -74,5 +80,9 @@ public class Client {
 
     public int getTempsServiceMinutes() {
         return tempsServiceMinutes;
+    }
+
+    public String getEmail() {
+        return email;
     }
 }

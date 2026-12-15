@@ -1,5 +1,6 @@
 package com.tournees.tournees;
 
+import java.util.Optional;
 import java.util.UUID;
 import com.tournees.tenants.CurrentTenant;
 import com.tournees.tournees.DetailArret.IncidentSignale;
@@ -60,6 +61,23 @@ public class PreuvesService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                 type == TypeFichier.PHOTO ? "Pas de photo pour cette livraison" : "Pas de signature pour cette livraison"));
         return stockage.lire(cle);
+    }
+
+    /**
+     * Preuve de la livraison d'un arrêt, pour l'e-mail au client. Sans utilisateur connecté
+     * (consommateur Kafka) : l'entreprise est donnée explicitement.
+     */
+    public Optional<PreuvePourClient> preuvePourClient(UUID tenantId, UUID arretId) {
+        if (!arrets.tenantDeLArret(arretId).map(tenantId::equals).orElse(false)) {
+            return Optional.empty();
+        }
+        return preuves.findFirstByArretIdOrderByHorodatageDesc(arretId)
+            .map(p -> new PreuvePourClient(p.getHorodatage(), p.getNomReceptionnaire(),
+                renseignee(p.getPhotoCle()) ? p.getPhotoCle() : null));
+    }
+
+    /** @param photoCle nulle s'il n'y a pas de photo ; à lire avec {@link StockagePhotos#lire} */
+    public record PreuvePourClient(java.time.Instant horodatage, String nomReceptionnaire, String photoCle) {
     }
 
     private Arret arretDeLEntreprise(UUID arretId) {

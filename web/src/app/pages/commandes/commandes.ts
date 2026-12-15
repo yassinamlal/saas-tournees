@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import { Api, aujourdhui, heure, messageErreur } from '../../core/api';
+import { Api, aujourdhui, heure, messageErreur, EMAIL_VALIDE } from '../../core/api';
 import { Commande, CreerCommande } from '../../core/modeles';
 import { LIBELLES_SOURCE, LIBELLES_STATUT } from '../../core/libelles';
 
@@ -63,6 +63,10 @@ export class Commandes {
 
   protected creer(): void {
     const c = this.nouvelle;
+    if (c.clientEmail?.trim() && !EMAIL_VALIDE.test(c.clientEmail.trim())) {
+      this.erreurFormulaire.set("L'adresse e-mail du client n'est pas valide");
+      return;
+    }
     if (c.debutCreneau && c.finCreneau && c.debutCreneau >= c.finCreneau) {
       this.erreurFormulaire.set('Le début du créneau doit être avant la fin');
       return;
@@ -75,6 +79,7 @@ export class Commandes {
         debutCreneau: c.debutCreneau || null,
         finCreneau: c.finCreneau || null,
         notes: c.notes?.trim() || null,
+        clientEmail: c.clientEmail?.trim() || null,
       })
       .subscribe({
         next: (creee) => {
@@ -91,6 +96,6 @@ export class Commandes {
   }
 
   private commandeVide(): CreerCommande {
-    return { clientNom: '', adresse: '', dateLivraison: this.date(), debutCreneau: '', finCreneau: '', notes: '' };
+    return { clientNom: '', adresse: '', dateLivraison: this.date(), debutCreneau: '', finCreneau: '', notes: '', clientEmail: '' };
   }
 }
