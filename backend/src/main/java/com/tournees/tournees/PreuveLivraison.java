@@ -40,4 +40,32 @@ class PreuveLivraison {
         this.longitude = demande.longitude();
         this.horodatage = horodatage;
     }
+
+    String getPhotoCle() {
+        return photoCle;
+    }
+
+    String getSignatureCle() {
+        return signatureCle;
+    }
+
+    String getNomReceptionnaire() {
+        return nomReceptionnaire;
+    }
+
+    String getCommentaire() {
+        return commentaire;
+    }
+
+    Double getLatitude() {
+        return latitude;
+    }
+
+    Double getLongitude() {
+        return longitude;
+    }
+
+    Instant getHorodatage() {
+        return horodatage;
+    }
 }

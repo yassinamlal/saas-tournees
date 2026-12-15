@@ -21,12 +21,17 @@ export interface CarteSuivi {
   afficher(suivi: SuiviDuJour, recadrer: boolean): void;
   /** Zoome sur une tournée (ses arrêts et la position de son chauffeur). */
   centrerSur(tourneeId: string): void;
+  /** Centre la carte sur un arrêt et montre son infobulle. */
+  montrerArret(arretId: string): void;
   detruire(): void;
 }
 
-export const FABRIQUE_CARTE = new InjectionToken<(element: HTMLElement) => CarteSuivi>('FABRIQUE_CARTE', {
+/** Crée la carte dans [element] ; [quandArretChoisi] est appelé au clic sur un arrêt. */
+export type FabriqueCarte = (element: HTMLElement, quandArretChoisi: (arretId: string) => void) => CarteSuivi;
+
+export const FABRIQUE_CARTE = new InjectionToken<FabriqueCarte>('FABRIQUE_CARTE', {
   providedIn: 'root',
-  factory: () => (element: HTMLElement) => new CarteLeaflet(element),
+  factory: () => (element, quandArretChoisi) => new CarteLeaflet(element, quandArretChoisi),
 });
 
 const LYON: L.LatLngTuple = [45.764, 4.8357];
@@ -37,10 +42,14 @@ class CarteLeaflet implements CarteSuivi {
   private readonly calque = L.layerGroup();
   private pointsParTournee = new Map<string, L.LatLngTuple[]>();
   private tousLesPoints: L.LatLngTuple[] = [];
+  private marquesArrets = new Map<string, L.Marker>();
   /** Leaflet doit être prévenu quand la taille de son cadre change (mise en page, fenêtre). */
   private readonly observateur = new ResizeObserver(() => this.carte.invalidateSize());
 
-  constructor(element: HTMLElement) {
+  constructor(
+    element: HTMLElement,
+    private readonly quandArretChoisi: (arretId: string) => void,
+  ) {
     this.carte = L.map(element, { zoomControl: true }).setView(LYON, 12);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -53,6 +62,7 @@ class CarteLeaflet implements CarteSuivi {
   afficher(suivi: SuiviDuJour, recadrer: boolean): void {
     this.calque.clearLayers();
     this.pointsParTournee = new Map();
+    this.marquesArrets = new Map();
     this.tousLesPoints = [];
 
     const depot: L.LatLngTuple | null = suivi.depot ? [suivi.depot.latitude, suivi.depot.longitude] : null;
@@ -76,11 +86,13 @@ class CarteLeaflet implements CarteSuivi {
         L.polyline(ligne, { color: couleur, weight: 3, opacity: 0.55, dashArray: '6 6' }).addTo(this.calque);
       }
       for (const arret of arrets) {
-        L.marker([arret.latitude!, arret.longitude!], {
+        const marque = L.marker([arret.latitude!, arret.longitude!], {
           icon: icone(`marque-arret ${classeStatut(arret.statut)}`, String(arret.rang), couleur),
         })
           .bindTooltip(texte(infosArret(arret)))
+          .on('click', () => this.quandArretChoisi(arret.id))
           .addTo(this.calque);
+        this.marquesArrets.set(arret.id, marque);
       }
 
       const points = [...trace];
@@ -108,6 +120,14 @@ class CarteLeaflet implements CarteSuivi {
 
   centrerSur(tourneeId: string): void {
     this.cadrer(this.pointsParTournee.get(tourneeId) ?? []);
+  }
+
+  montrerArret(arretId: string): void {
+    const marque = this.marquesArrets.get(arretId);
+    if (marque) {
+      this.carte.setView(marque.getLatLng(), Math.max(this.carte.getZoom(), 15));
+      marque.openTooltip();
+    }
   }
 
   detruire(): void {

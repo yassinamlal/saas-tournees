@@ -3,9 +3,13 @@ package com.tournees.tournees;
 import java.io.InputStream;
 
 import io.minio.BucketExistsArgs;
+import io.minio.GetObjectArgs;
 import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
+import io.minio.StatObjectArgs;
+import io.minio.StatObjectResponse;
+import io.minio.errors.ErrorResponseException;
 import io.minio.errors.MinioException;
 
 import org.slf4j.Logger;
@@ -48,6 +52,28 @@ class MinioStockagePhotos implements StockagePhotos {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                 "Stockage des photos indisponible, réessaie dans un instant");
         }
+    }
+
+    @Override
+    public FichierStocke lire(String cle) {
+        try {
+            StatObjectResponse infos = client.statObject(StatObjectArgs.builder().bucket(bucket).object(cle).build());
+            InputStream contenu = client.getObject(GetObjectArgs.builder().bucket(bucket).object(cle).build());
+            return new FichierStocke(infos.contentType(), infos.size(), contenu);
+        } catch (ErrorResponseException e) {
+            if ("NoSuchKey".equals(e.errorResponse().code()) || "NoSuchBucket".equals(e.errorResponse().code())) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Photo introuvable dans le stockage");
+            }
+            throw indisponible(cle, e);
+        } catch (MinioException | RuntimeException e) {
+            throw indisponible(cle, e);
+        }
+    }
+
+    private static ResponseStatusException indisponible(String cle, Exception e) {
+        log.warn("Lecture de la photo {} impossible", cle, e);
+        return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+            "Stockage des photos indisponible, réessaie dans un instant");
     }
 
     private void creerBucketSiBesoin() throws MinioException {

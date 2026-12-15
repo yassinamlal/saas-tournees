@@ -208,4 +208,72 @@ class AppChauffeurTest {
         mvc.perform(get("/api/suivi").with(TourneeFlowTest.chauffeur()))
             .andExpect(status().isForbidden());
     }
+
+    @Test
+    void leGerantVoitLaPreuveDeLivraisonEtSaPhoto() throws Exception {
+        String arretId = arretDuJour("Preuve Gérant");
+        String cle = JsonPath.read(mvc.perform(multipart("/api/arrets/{id}/photo", arretId).file(photo("image/jpeg"))
+                .with(TourneeFlowTest.chauffeur()))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.cle");
+        mvc.perform(post("/api/arrets/{id}/livrer", arretId).with(TourneeFlowTest.chauffeur())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"photoCle": "%s", "nomReceptionnaire": "Paul", "commentaire": "Laissé à l'accueil",
+                     "latitude": 45.7677, "longitude": 4.8345, "horodatage": "2026-12-15T09:42:00Z"}
+                    """.formatted(cle)))
+            .andExpect(status().isOk());
+
+        mvc.perform(get("/api/arrets/{id}", arretId).with(TourneeFlowTest.gerant()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.clientNom").value("Preuve Gérant"))
+            .andExpect(jsonPath("$.statut").value("LIVRE"))
+            .andExpect(jsonPath("$.livraison.nomReceptionnaire").value("Paul"))
+            .andExpect(jsonPath("$.livraison.commentaire").value("Laissé à l'accueil"))
+            .andExpect(jsonPath("$.livraison.latitude").value(45.7677))
+            .andExpect(jsonPath("$.livraison.horodatage").value("2026-12-15T09:42:00Z"))
+            .andExpect(jsonPath("$.livraison.photo").value(true))
+            .andExpect(jsonPath("$.livraison.signature").value(false))
+            .andExpect(jsonPath("$.incident").doesNotExist());
+
+        byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, 9, 9};
+        org.mockito.Mockito.when(stockage.lire(cle))
+            .thenReturn(new StockagePhotos.FichierStocke("image/jpeg", jpeg.length, new java.io.ByteArrayInputStream(jpeg)));
+        mvc.perform(get("/api/arrets/{id}/photo", arretId).with(TourneeFlowTest.gerant()))
+            .andExpect(status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().contentType("image/jpeg"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().bytes(jpeg));
+
+        mvc.perform(get("/api/arrets/{id}/signature", arretId).with(TourneeFlowTest.gerant()))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.detail").value("Pas de signature pour cette livraison"));
+    }
+
+    @Test
+    void leGerantVoitLIncidentSignale() throws Exception {
+        String arretId = arretDuJour("Preuve Incident");
+        mvc.perform(post("/api/arrets/{id}/incident", arretId).with(TourneeFlowTest.chauffeur())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"type\": \"CLIENT_ABSENT\", \"commentaire\": \"Personne, avis laissé\"}"))
+            .andExpect(status().isOk());
+
+        mvc.perform(get("/api/arrets/{id}", arretId).with(TourneeFlowTest.gerant()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.statut").value("ECHEC"))
+            .andExpect(jsonPath("$.incident.type").value("CLIENT_ABSENT"))
+            .andExpect(jsonPath("$.incident.commentaire").value("Personne, avis laissé"))
+            .andExpect(jsonPath("$.livraison").doesNotExist());
+        mvc.perform(get("/api/arrets/{id}/photo", arretId).with(TourneeFlowTest.gerant()))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void lesPreuvesSontReserveesAuGerantDeLEntreprise() throws Exception {
+        String arretId = arretDuJour("Preuve Accès");
+        mvc.perform(get("/api/arrets/{id}", arretId).with(TourneeFlowTest.chauffeur()))
+            .andExpect(status().isForbidden());
+        mvc.perform(get("/api/arrets/{id}/photo", arretId).with(TourneeFlowTest.chauffeur()))
+            .andExpect(status().isForbidden());
+        mvc.perform(get("/api/arrets/{id}", "55555555-5555-5555-5555-555555555555").with(TourneeFlowTest.gerant()))
+            .andExpect(status().isNotFound());
+    }
 }

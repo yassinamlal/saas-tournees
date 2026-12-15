@@ -179,6 +179,16 @@ La page **Suivi** du back-office montre, pour une date (aujourd'hui par défaut)
 - l'avancement de chaque tournée, ses échecs et le prochain arrêt.
 
 Elle s'actualise toutes les 30 s (`GET /api/suivi?date=…`). Un clic sur une tournée zoome dessus.
+
+Un clic sur un arrêt (sur la carte ou dans la liste de la tournée choisie) ouvre sa fiche :
+
+- livré : heure, réceptionnaire, commentaire, photo (et signature) de la preuve, et distance
+  entre l'adresse du client et l'endroit où le chauffeur a validé (signalée au-delà de 300 m) ;
+- échec : motif de l'incident, heure et commentaire du chauffeur.
+
+Routes du gérant : `GET /api/arrets/{id}`, `GET /api/arrets/{id}/photo` et
+`GET /api/arrets/{id}/signature` (les fichiers sont lus dans MinIO et passent par le backend,
+qui vérifie que l'arrêt appartient à l'entreprise).
 Les tuiles viennent des serveurs d'OpenStreetMap, ce qui convient au développement ; en
 production, il faudra un fournisseur de tuiles (MapTiler, Stadia…) ou un serveur de tuiles à soi.
 

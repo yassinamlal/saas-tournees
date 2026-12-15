@@ -17,12 +17,20 @@ interface TourneeRepository extends JpaRepository<Tournee, UUID> {
 }
 
 interface ArretRepository extends JpaRepository<Arret, UUID> {
+
+    // Entreprise de l'arrêt, sans charger la tournée
+    @org.springframework.data.jpa.repository.Query("select a.tournee.tenantId from Arret a where a.id = :arretId")
+    Optional<UUID> tenantDeLArret(UUID arretId);
 }
 
 interface PreuveLivraisonRepository extends JpaRepository<PreuveLivraison, UUID> {
+
+    Optional<PreuveLivraison> findFirstByArretIdOrderByHorodatageDesc(UUID arretId);
 }
 
 interface IncidentRepository extends JpaRepository<Incident, UUID> {
+
+    Optional<Incident> findFirstByArretIdOrderByHorodatageDesc(UUID arretId);
 }
 
 interface PositionChauffeurRepository extends JpaRepository<PositionChauffeur, UUID> {

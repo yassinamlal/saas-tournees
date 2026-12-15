@@ -27,3 +27,10 @@ export const LIBELLES_TOURNEE: Record<string, string | undefined> = {
   EN_COURS: 'En cours',
   TERMINEE: 'Terminée',
 };
+
+export const LIBELLES_INCIDENT: Record<string, string | undefined> = {
+  CLIENT_ABSENT: 'Client absent',
+  REFUS: 'Livraison refusée',
+  ADRESSE_INTROUVABLE: 'Adresse introuvable',
+  AUTRE: 'Autre problème',
+};

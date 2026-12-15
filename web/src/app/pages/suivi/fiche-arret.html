@@ -1,0 +1,89 @@
+<div class="fiche">
+  <button type="button" class="retour" (click)="fermer.emit()">← Retour à la liste</button>
+
+  @if (erreur(); as e) {
+    <p class="alerte erreur">{{ e }}</p>
+  }
+
+  @if (detail(); as d) {
+    <h2>{{ d.rang }}. {{ d.clientNom }}</h2>
+    <p class="adresse">{{ d.adresse }}</p>
+    <p>
+      <span [class]="'statut statut-' + d.statut.toLowerCase()">{{ libelleStatut(d.statut) }}</span>
+      @if (d.eta) {
+        <span class="doux">prévu à {{ heureDe(d.eta) }}</span>
+      }
+      @if (d.debutCreneau || d.finCreneau) {
+        <span class="doux">· créneau {{ heure(d.debutCreneau) || '…' }} – {{ heure(d.finCreneau) || '…' }}</span>
+      }
+    </p>
+
+    @if (d.livraison; as l) {
+      <section>
+        <h3>Livraison</h3>
+        <dl>
+          <dt>Livré à</dt>
+          <dd>{{ heureDe(l.horodatage) }}</dd>
+          @if (l.nomReceptionnaire) {
+            <dt>Reçu par</dt>
+            <dd>{{ l.nomReceptionnaire }}</dd>
+          }
+          @if (l.commentaire) {
+            <dt>Commentaire</dt>
+            <dd>{{ l.commentaire }}</dd>
+          }
+          <dt>Lieu</dt>
+          @if (ecart(); as m) {
+            <dd [class.suspect]="suspect(m)">
+              Validé à {{ ecartTexte(m) }} de l'adresse
+              @if (suspect(m)) {
+                : à vérifier
+              }
+            </dd>
+          } @else if (l.latitude === null) {
+            <dd class="doux">Position non transmise par le téléphone</dd>
+          } @else {
+            <dd class="doux">Adresse du client non localisée</dd>
+          }
+        </dl>
+
+        @if (photo(); as p) {
+          <a class="image" [href]="p" target="_blank" rel="noopener" title="Ouvrir la photo en grand">
+            <img [src]="p" alt="Photo de la livraison chez {{ d.clientNom }}" />
+          </a>
+        } @else if (l.photo && !erreurPhoto()) {
+          <p class="doux">Chargement de la photo…</p>
+        }
+        @if (signature(); as s) {
+          <h3>Signature</h3>
+          <img class="signature" [src]="s" alt="Signature de {{ l.nomReceptionnaire || 'la personne livrée' }}" />
+        }
+        @if (erreurPhoto(); as e) {
+          <p class="alerte attention">{{ e }}</p>
+        }
+      </section>
+    }
+
+    @if (d.incident; as i) {
+      <section>
+        <h3>Problème signalé</h3>
+        <dl>
+          <dt>Motif</dt>
+          <dd class="motif">{{ libelleIncident(i.type) }}</dd>
+          <dt>Signalé à</dt>
+          <dd>{{ heureDe(i.horodatage) }}</dd>
+          @if (i.commentaire) {
+            <dt>Commentaire</dt>
+            <dd>{{ i.commentaire }}</dd>
+          }
+        </dl>
+      </section>
+    }
+
+    @if (!d.livraison && !d.incident) {
+      <p class="doux">Pas encore de passage du chauffeur.</p>
+    }
+  } @else if (!erreur()) {
+    <p class="doux">Chargement…</p>
+  }
+</div>

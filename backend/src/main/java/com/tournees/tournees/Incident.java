@@ -44,4 +44,16 @@ class Incident {
         this.commentaire = commentaire;
         this.horodatage = horodatage;
     }
+
+    Type getType() {
+        return type;
+    }
+
+    String getCommentaire() {
+        return commentaire;
+    }
+
+    Instant getHorodatage() {
+        return horodatage;
+    }
 }

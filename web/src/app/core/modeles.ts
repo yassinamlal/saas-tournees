@@ -177,3 +177,37 @@ export interface ArretSuivi {
   latitude: number | null;
   longitude: number | null;
 }
+
+/** Fiche d'un arrêt pour le gérant (GET /api/arrets/{id}). */
+export interface DetailArret {
+  id: string;
+  tourneeId: string;
+  rang: number;
+  clientNom: string;
+  adresse: string;
+  statut: string;
+  debutCreneau: string | null;
+  finCreneau: string | null;
+  eta: string | null;
+  /** null si l'arrêt n'a pas été livré */
+  livraison: LivraisonEffectuee | null;
+  /** null si aucun problème n'a été signalé */
+  incident: IncidentSignale | null;
+}
+
+export interface LivraisonEffectuee {
+  horodatage: string;
+  nomReceptionnaire: string | null;
+  commentaire: string | null;
+  /** lieu où le chauffeur a validé, null si le téléphone ne l'a pas donné */
+  latitude: number | null;
+  longitude: number | null;
+  photo: boolean;
+  signature: boolean;
+}
+
+export interface IncidentSignale {
+  type: string;
+  commentaire: string | null;
+  horodatage: string;
+}

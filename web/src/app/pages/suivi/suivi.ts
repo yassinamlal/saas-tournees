@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Api, aujourdhui, heureDe, messageErreur } from '../../core/api';
 import { ArretSuivi, SuiviDuJour, TourneeSuivie } from '../../core/modeles';
 import { CarteSuivi, FABRIQUE_CARTE, POSITION_ANCIENNE_MS, couleurTournee, fraicheur } from './carte-suivi';
+import { FicheArret } from './fiche-arret';
+import { LIBELLES_ARRET } from '../../core/libelles';
 
 /** Intervalle d'actualisation : celui de l'envoi des positions par l'app chauffeur. */
 export const ACTUALISATION_MS = 30_000;
@@ -11,7 +13,7 @@ export const ACTUALISATION_MS = 30_000;
 /** Carte de suivi : où sont les chauffeurs et où en sont leurs tournées. */
 @Component({
   selector: 'app-suivi',
-  imports: [FormsModule],
+  imports: [FormsModule, FicheArret],
   templateUrl: './suivi.html',
   styleUrl: './suivi.scss',
 })
@@ -26,9 +28,12 @@ export class Suivi implements AfterViewInit, OnDestroy {
   protected readonly erreur = signal<string | null>(null);
   protected readonly misAJour = signal<Date | null>(null);
   protected readonly selection = signal<string | null>(null);
+  /** Arrêt dont la fiche est ouverte à la place de la liste. */
+  protected readonly arretOuvert = signal<string | null>(null);
 
   protected readonly couleur = couleurTournee;
   protected readonly heureDe = heureDe;
+  protected readonly libelleArret = (statut: string) => LIBELLES_ARRET[statut] ?? statut;
 
   protected readonly resume = computed(() => {
     const arrets = (this.suivi()?.tournees ?? []).flatMap((t) => t.arrets);
@@ -47,7 +52,7 @@ export class Suivi implements AfterViewInit, OnDestroy {
   private recadrerAuProchain = true;
 
   ngAfterViewInit(): void {
-    this.carte = this.fabriqueCarte(this.conteneurCarte().nativeElement);
+    this.carte = this.fabriqueCarte(this.conteneurCarte().nativeElement, (id) => this.ouvrirArret(id));
     this.charger();
     this.minuterie = setInterval(() => this.charger(), ACTUALISATION_MS);
   }
@@ -60,6 +65,7 @@ export class Suivi implements AfterViewInit, OnDestroy {
   protected changerDate(date: string): void {
     this.date.set(date);
     this.selection.set(null);
+    this.arretOuvert.set(null);
     this.recadrerAuProchain = true;
     this.charger();
   }
@@ -88,6 +94,23 @@ export class Suivi implements AfterViewInit, OnDestroy {
   protected choisir(tournee: TourneeSuivie): void {
     this.selection.set(tournee.id);
     this.carte?.centrerSur(tournee.id);
+  }
+
+  protected ouvrirArret(arretId: string): void {
+    this.arretOuvert.set(arretId);
+    const tournee = this.suivi()?.tournees.find((t) => t.arrets.some((a) => a.id === arretId));
+    if (tournee) this.selection.set(tournee.id);
+    this.carte?.montrerArret(arretId);
+  }
+
+  protected arretSuivi(arretId: string): ArretSuivi | undefined {
+    return this.suivi()
+      ?.tournees.flatMap((t) => t.arrets)
+      .find((a) => a.id === arretId);
+  }
+
+  protected arretsDans(t: TourneeSuivie): ArretSuivi[] {
+    return [...t.arrets].sort((a, b) => a.rang - b.rang);
   }
 
   protected toutVoir(): void {

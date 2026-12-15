@@ -18,7 +18,9 @@
 
 <div class="suivi">
   <aside>
-    @if (suivi(); as s) {
+    @if (arretOuvert(); as id) {
+      <app-fiche-arret [arretId]="id" [arret]="arretSuivi(id)" (fermer)="arretOuvert.set(null)" />
+    } @else if (suivi(); as s) {
       @if (s.tournees.length === 0) {
         <p class="vide">Aucune tournée ce jour-là. Valide une proposition dans la page Tournées.</p>
       } @else {
@@ -67,6 +69,24 @@
                 }
                 <span class="position" [class.ancienne]="positionAncienne(t)">{{ positionTexte(t) }}</span>
               </button>
+              @if (selection() === t.id) {
+                <ol class="arrets" [style.--couleur]="couleur(i)">
+                  @for (a of arretsDans(t); track a.id) {
+                    <li>
+                      <button type="button" class="arret" (click)="ouvrirArret(a.id)">
+                        <span class="rang">{{ a.rang }}</span>
+                        <span class="client">{{ a.clientNom }}</span>
+                        <span class="etat" [class]="'etat etat-' + a.statut.toLowerCase()">
+                          {{ libelleArret(a.statut) }}
+                          @if (a.livreLe) {
+                            {{ heureDe(a.livreLe) }}
+                          }
+                        </span>
+                      </button>
+                    </li>
+                  }
+                </ol>
+              }
             </li>
           }
         </ul>
