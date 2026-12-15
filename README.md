@@ -169,6 +169,19 @@ Côté serveur :
 - `POST /api/chauffeurs/moi/positions` reçoit les positions par lots (500 au plus) ;
 - `GET /api/chauffeurs/positions` (gérant) donne la dernière position de chaque chauffeur.
 
+## Carte de suivi
+
+La page **Suivi** du back-office montre, pour une date (aujourd'hui par défaut) :
+
+- le dépôt et les arrêts de chaque tournée sur une carte OpenStreetMap (Leaflet), numérotés dans
+  l'ordre de passage et colorés selon leur statut (à faire, livré, échec) ;
+- la dernière position du chauffeur ce jour-là, estompée si elle date de plus de 10 minutes ;
+- l'avancement de chaque tournée, ses échecs et le prochain arrêt.
+
+Elle s'actualise toutes les 30 s (`GET /api/suivi?date=…`). Un clic sur une tournée zoome dessus.
+Les tuiles viennent des serveurs d'OpenStreetMap, ce qui convient au développement ; en
+production, il faudra un fournisseur de tuiles (MapTiler, Stadia…) ou un serveur de tuiles à soi.
+
 ## Tests
 
 ```bash
@@ -212,4 +225,4 @@ vers Spring Boot 4 demandera d'adapter quelques dépendances.
 2. Semaines 3–4 : import CSV ✅ et import IA ✅ des commandes, back-office Angular ✅.
 3. Semaines 5–6 : optimisation Timefold + OSRM ✅.
 4. Semaines 7–8 : app chauffeur (tournée, navigation, photo, incident, GPS) ✅ — reste à
-   l'essayer sur un vrai téléphone et à suivre les chauffeurs sur une carte dans le back-office.
+   l'essayer sur un vrai téléphone. Carte de suivi des chauffeurs dans le back-office ✅.

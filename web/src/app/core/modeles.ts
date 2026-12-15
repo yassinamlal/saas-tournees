@@ -129,3 +129,51 @@ export interface PropositionTournees {
   trajetsEstimes: boolean;
   realisable: boolean;
 }
+
+/** Carte de suivi du gérant (GET /api/suivi). */
+export interface SuiviDuJour {
+  date: string;
+  /** null si le dépôt n'est pas localisé */
+  depot: PointCarte | null;
+  tournees: TourneeSuivie[];
+}
+
+export interface PointCarte {
+  libelle: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface PositionChauffeur {
+  latitude: number;
+  longitude: number;
+  precisionMetres: number | null;
+  horodatage: string;
+}
+
+export interface TourneeSuivie {
+  id: string;
+  chauffeurId: string;
+  chauffeurNom: string;
+  immatriculation: string | null;
+  statut: string;
+  progression: string;
+  /** null si le chauffeur n'a jamais envoyé de position */
+  position: PositionChauffeur | null;
+  arrets: ArretSuivi[];
+}
+
+export interface ArretSuivi {
+  id: string;
+  rang: number;
+  clientNom: string;
+  adresse: string;
+  statut: string;
+  debutCreneau: string | null;
+  finCreneau: string | null;
+  eta: string | null;
+  livreLe: string | null;
+  /** null si l'adresse n'a pas pu être localisée */
+  latitude: number | null;
+  longitude: number | null;
+}

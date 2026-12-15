@@ -157,4 +157,55 @@ class AppChauffeurTest {
         mvc.perform(get("/api/chauffeurs/positions").with(TourneeFlowTest.chauffeur()))
             .andExpect(status().isForbidden());
     }
+
+    @Test
+    void laCarteDeSuiviMontreLeDepotLesArretsPlacesEtLaPositionDuChauffeur() throws Exception {
+        String date = "2021-03-04";
+        String commande = mvc.perform(post("/api/commandes").with(TourneeFlowTest.gerant())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"clientNom": "Suivi Terreaux", "adresse": "5 place des Terreaux, Lyon",
+                     "latitude": 45.7676, "longitude": 4.8344, "dateLivraison": "%s"}
+                    """.formatted(date)))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        mvc.perform(post("/api/tournees").with(TourneeFlowTest.gerant())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"date": "%s", "chauffeurId": "%s", "commandeIds": ["%s"]}
+                    """.formatted(date, TourneeFlowTest.CHAUFFEUR_ID, JsonPath.read(commande, "$.id"))))
+            .andExpect(status().isCreated());
+        mvc.perform(post("/api/chauffeurs/moi/positions").with(TourneeFlowTest.chauffeur())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"positions": [
+                      {"latitude": 45.7590, "longitude": 4.8320, "horodatage": "2021-03-03T17:00:00Z"},
+                      {"latitude": 45.7600, "longitude": 4.8330, "horodatage": "2021-03-04T08:00:00Z"},
+                      {"latitude": 37.4220, "longitude": -122.0841, "horodatage": "2021-03-04T23:30:00Z"}
+                    ]}
+                    """))
+            .andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/suivi").param("date", date).with(TourneeFlowTest.gerant()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.date").value(date))
+            .andExpect(jsonPath("$.depot.latitude").value(45.7578))
+            .andExpect(jsonPath("$.tournees.length()").value(1))
+            .andExpect(jsonPath("$.tournees[0].chauffeurNom").value("Karim Démo"))
+            .andExpect(jsonPath("$.tournees[0].progression").value("0/1"))
+            // la dernière position du 4 mars à Paris (la suivante est déjà le 5 mars à 00:30)
+            .andExpect(jsonPath("$.tournees[0].position.latitude").value(45.76))
+            .andExpect(jsonPath("$.tournees[0].arrets[0].clientNom").value("Suivi Terreaux"))
+            .andExpect(jsonPath("$.tournees[0].arrets[0].latitude").value(45.7676))
+            .andExpect(jsonPath("$.tournees[0].arrets[0].statut").value("PLANIFIE"));
+
+        mvc.perform(get("/api/suivi").param("date", "2021-03-05").with(TourneeFlowTest.gerant()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.tournees.length()").value(0));
+    }
+
+    @Test
+    void leChauffeurNAPasAccesALaCarteDeSuivi() throws Exception {
+        mvc.perform(get("/api/suivi").with(TourneeFlowTest.chauffeur()))
+            .andExpect(status().isForbidden());
+    }
 }
