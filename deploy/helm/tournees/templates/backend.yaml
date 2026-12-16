@@ -1,0 +1,119 @@
+{{- $sel := dict "racine" . "composant" "backend" -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-backend
+  labels:
+    {{- include "tournees.labels" . | nindent 4 }}
+    app.kubernetes.io/name: backend
+spec:
+  {{- if not .Values.backend.autoscaling.enabled }}
+  replicas: {{ .Values.backend.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "tournees.selecteur" $sel | nindent 6 }}
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels:
+        {{- include "tournees.labels" . | nindent 8 }}
+        app.kubernetes.io/name: backend
+      annotations:
+        # Redémarre les pods quand la configuration change
+        checksum/config: {{ include (print $.Template.BasePath "/backend-configmap.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ .Release.Name }}-backend
+      securityContext:
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      # Laisse le temps à l'arrêt propre de Spring (shutdown: graceful)
+      terminationGracePeriodSeconds: 45
+      containers:
+        - name: backend
+          image: {{ include "tournees.image" (dict "racine" . "nom" .Values.backend.image) }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          ports:
+            - { name: http, containerPort: 8080 }
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-backend
+            - secretRef:
+                name: {{ .Values.backend.secret }}
+          securityContext:
+            {{- include "tournees.securiteConteneur" . | nindent 12 }}
+          # Démarrage (migrations Flyway comprises) : jusqu'à 3 minutes
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+            failureThreshold: 3
+          lifecycle:
+            # Le load balancer retire le pod avant que Spring ne refuse les requêtes
+            preStop:
+              sleep: { seconds: 10 }
+          resources:
+            {{- toYaml .Values.backend.resources | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        # Fichiers temporaires de Tomcat (envois de photos et de PDF)
+        - name: tmp
+          emptyDir: { sizeLimit: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-backend
+  labels:
+    {{- include "tournees.labels" . | nindent 4 }}
+  annotations:
+    # Contrôle de santé du load balancer AWS (ignoré ailleurs)
+    alb.ingress.kubernetes.io/healthcheck-path: /actuator/health/readiness
+spec:
+  selector:
+    {{- include "tournees.selecteur" $sel | nindent 4 }}
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ .Release.Name }}-backend
+  labels:
+    {{- include "tournees.labels" . | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "tournees.selecteur" $sel | nindent 6 }}
+{{- if .Values.backend.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ .Release.Name }}-backend
+  labels:
+    {{- include "tournees.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ .Release.Name }}-backend
+  minReplicas: {{ .Values.backend.autoscaling.min }}
+  maxReplicas: {{ .Values.backend.autoscaling.max }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: {{ .Values.backend.autoscaling.cpuCible }} }
+{{- end }}

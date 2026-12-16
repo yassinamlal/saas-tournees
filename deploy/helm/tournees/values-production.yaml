@@ -1,0 +1,23 @@
+# Production sur EKS. Les valeurs « À REMPLIR » viendront de l'infrastructure (Terraform, étape suivante).
+domaine: tournees.exemple.fr
+keycloakUrl: https://auth.tournees.exemple.fr/realms/tournees
+
+backend:
+  autoscaling:
+    enabled: true
+    min: 2
+    max: 5
+  config:
+    SPRING_DATASOURCE_URL: jdbc:postgresql://À-REMPLIR.rds.amazonaws.com:5432/tournees
+    SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka-kafka-bootstrap.kafka:9092
+    TOURNEES_STOCKAGE_BUCKET: tournees-production-preuves
+    NOTIFICATIONS_EXPEDITEUR: notifications@tournees.exemple.fr
+    SMS_FOURNISSEUR: brevo
+
+ingress:
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    # Certificat ACM : alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:…

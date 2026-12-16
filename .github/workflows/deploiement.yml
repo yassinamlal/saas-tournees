@@ -1,0 +1,128 @@
+name: Déploiement
+
+# main     : tests, images Docker poussées dans ECR, déploiement en staging
+# tag v*   : déploiement en production des images déjà construites pour ce commit
+# PR       : lint du chart Helm et construction des images (sans les pousser)
+#
+# Réglages du dépôt (Settings > Secrets and variables > Actions > Variables) :
+#   AWS_ROLE_ARN  rôle IAM pris par GitHub via OIDC (aucune clé AWS stockée dans GitHub)
+#   AWS_REGION    par exemple eu-west-3 (Paris)
+#   EKS_CLUSTER   nom du cluster ; tant qu'il est vide, les déploiements sont sautés
+# Tant que AWS_ROLE_ARN est vide, les images sont construites mais pas poussées.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "deploy/**"
+      - "backend/Dockerfile"
+      - "backend/.dockerignore"
+      - "web/Dockerfile"
+      - "web/.dockerignore"
+      - "web/docker/**"
+      - ".github/workflows/deploiement.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # Jeton OIDC échangé contre des identifiants AWS temporaires
+  id-token: write
+
+# Un seul déploiement à la fois par branche ou tag ; le suivant attend au lieu d'annuler
+concurrency:
+  group: deploiement-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CHART: deploy/helm/tournees
+
+jobs:
+  chart:
+    name: Lint du chart Helm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.19.0
+      - run: helm lint "$CHART" -f "$CHART/values-staging.yaml"
+      - run: helm lint "$CHART" -f "$CHART/values-production.yaml"
+
+  tests-backend:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/backend.yml
+
+  tests-web:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/web.yml
+
+  images:
+    name: Image ${{ matrix.composant }}
+    needs: [chart, tests-backend, tests-web]
+    # Les tests sont sautés hors de main (PR) : on construit quand même
+    if: ${{ !cancelled() && !failure() && !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        composant: [backend, web]
+    env:
+      POUSSER: ${{ github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: env.POUSSER == 'true'
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - id: ecr
+        if: env.POUSSER == 'true'
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.composant }}
+          push: ${{ env.POUSSER == 'true' }}
+          # Le tag est le SHA du commit : chaque déploiement sait exactement quel code il exécute
+          tags: ${{ steps.ecr.outputs.registry || 'local' }}/tournees-${{ matrix.composant }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.composant }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.composant }}
+
+  staging:
+    name: Déploiement staging
+    needs: images
+    if: github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != '' && vars.EKS_CLUSTER != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://staging.tournees.exemple.fr
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/deployer
+        with:
+          environnement: staging
+          role: ${{ vars.AWS_ROLE_ARN }}
+          region: ${{ vars.AWS_REGION }}
+          cluster: ${{ vars.EKS_CLUSTER }}
+
+  production:
+    name: Déploiement production
+    if: startsWith(github.ref, 'refs/tags/v') && vars.AWS_ROLE_ARN != '' && vars.EKS_CLUSTER != ''
+    runs-on: ubuntu-latest
+    # Validation manuelle : ajouter des « Required reviewers » à l'environnement production dans GitHub
+    environment:
+      name: production
+      url: https://tournees.exemple.fr
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/deployer
+        with:
+          environnement: production
+          role: ${{ vars.AWS_ROLE_ARN }}
+          region: ${{ vars.AWS_REGION }}
+          cluster: ${{ vars.EKS_CLUSTER }}
