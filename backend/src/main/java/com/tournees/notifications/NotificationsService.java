@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import com.tournees.commandes.CommandeService;
 import com.tournees.commandes.ContactClient;
@@ -25,6 +26,7 @@ import com.tournees.tournees.TourneeView;
 import com.tournees.tournees.TourneeView.ArretView;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
@@ -49,10 +51,14 @@ class NotificationsService {
     private final EntrepriseService entreprises;
     private final NotificationRepository notifications;
     private final Messagerie messagerie;
+    private final EnvoiSms envoiSms;
+    private final String urlSuivi;
 
     NotificationsService(TourneeService tournees, PreuvesService preuves, StockagePhotos stockage,
                          CommandeService commandes, EntrepriseService entreprises,
-                         NotificationRepository notifications, Messagerie messagerie) {
+                         NotificationRepository notifications, Messagerie messagerie, EnvoiSms envoiSms,
+                         @Value("${tournees.suivi-client.url:http://localhost:4200/ma-livraison/}") String urlSuivi) {
+        this.urlSuivi = urlSuivi.endsWith("/") ? urlSuivi : urlSuivi + "/";
         this.tournees = tournees;
         this.preuves = preuves;
         this.stockage = stockage;
@@ -60,9 +66,10 @@ class NotificationsService {
         this.entreprises = entreprises;
         this.notifications = notifications;
         this.messagerie = messagerie;
+        this.envoiSms = envoiSms;
     }
 
-    /** Tournée validée : chaque client est prévenu du jour et de l'heure prévue. */
+    /** Tournée validée : chaque client est prévenu du jour et de l'heure prévue, avec son lien de suivi. */
     void livraisonPrevue(TourneePlanifiee evenement) {
         if (evenement.date().isBefore(LocalDate.now(Messages.PARIS))) {
             return;
@@ -76,16 +83,18 @@ class NotificationsService {
         String entreprise = entreprises.nom(evenement.tenantId());
         for (ArretView arret : tournee.arrets()) {
             ContactClient contact = contacts.get(arret.commandeId());
-            if (contact == null || contact.email() == null) {
+            if (contact == null) {
                 continue;
             }
-            envoyerUneFois(evenement.tenantId(), Notification.Type.LIVRAISON_PREVUE, arret.id(), contact.email(),
+            String lien = urlSuivi + arret.jetonSuivi();
+            envoyerUneFois(evenement.tenantId(), Notification.Type.LIVRAISON_PREVUE, arret.id(), contact,
                 () -> Messages.livraisonPrevue(contact.email(), entreprise, contact.nom(), contact.adresse(),
-                    tournee.date(), arret.eta(), arret.debutCreneau(), arret.finCreneau()));
+                    tournee.date(), arret.eta(), arret.debutCreneau(), arret.finCreneau(), lien),
+                () -> MessagesSms.livraisonPrevue(contact.telephone(), entreprise, tournee.date(), arret.eta(), lien));
         }
     }
 
-    /** Livraison faite : le client reçoit l'heure, le réceptionnaire et la photo. */
+    /** Livraison faite : le client reçoit l'heure, le réceptionnaire (et la photo par e-mail). */
     void livree(LivraisonValidee evenement) {
         if (perime(evenement.livreLe())) {
             return;
@@ -95,11 +104,12 @@ class NotificationsService {
             return;
         }
         PreuvePourClient preuve = preuves.preuvePourClient(evenement.tenantId(), evenement.arretId()).orElse(null);
+        String receptionnaire = preuve == null ? null : preuve.nomReceptionnaire();
         String entreprise = entreprises.nom(evenement.tenantId());
-        envoyerUneFois(evenement.tenantId(), Notification.Type.LIVREE, evenement.arretId(), contact.email(),
+        envoyerUneFois(evenement.tenantId(), Notification.Type.LIVREE, evenement.arretId(), contact,
             () -> Messages.livree(contact.email(), entreprise, contact.nom(), contact.adresse(), evenement.livreLe(),
-                preuve == null ? null : preuve.nomReceptionnaire(),
-                preuve == null || preuve.photoCle() == null ? null : photo(preuve.photoCle())));
+                receptionnaire, preuve == null || preuve.photoCle() == null ? null : photo(preuve.photoCle())),
+            () -> MessagesSms.livree(contact.telephone(), entreprise, evenement.livreLe(), receptionnaire));
     }
 
     /** Passage sans livraison (client absent, adresse introuvable) : le client sait quoi faire. */
@@ -112,33 +122,58 @@ class NotificationsService {
             return;
         }
         String entreprise = entreprises.nom(evenement.tenantId());
-        EmailClient email = Messages.echec(contact.email(), entreprise, contact.nom(), contact.adresse(),
-            evenement.type(), evenement.horodatage());
-        if (email != null) {
-            envoyerUneFois(evenement.tenantId(), Notification.Type.ECHEC, evenement.arretId(), contact.email(),
-                () -> email);
+        envoyerUneFois(evenement.tenantId(), Notification.Type.ECHEC, evenement.arretId(), contact,
+            () -> Messages.echec(contact.email(), entreprise, contact.nom(), contact.adresse(), evenement.type(),
+                evenement.horodatage()),
+            () -> MessagesSms.echec(contact.telephone(), entreprise, evenement.type(), evenement.horodatage()));
+    }
+
+    /**
+     * Envoie l'e-mail et le SMS que le client peut recevoir, chacun une seule fois. Un message
+     * null (échec qu'on n'annonce pas) n'est pas envoyé. Si un envoi échoue, l'exception remonte
+     * et Kafka représente l'événement : seul ce qui n'est pas encore parti est retenté.
+     */
+    private void envoyerUneFois(UUID tenantId, Notification.Type type, UUID arretId, ContactClient contact,
+                                Supplier<EmailClient> email, Supplier<SmsClient> sms) {
+        if (contact.email() != null) {
+            uneFois(tenantId, Notification.Canal.EMAIL, type, arretId, contact.email(), () -> {
+                EmailClient message = email.get();
+                if (message == null) return false;
+                messagerie.envoyer(message);
+                return true;
+            });
+        }
+        if (contact.telephone() != null) {
+            uneFois(tenantId, Notification.Canal.SMS, type, arretId, contact.telephone(), () -> {
+                SmsClient message = sms.get();
+                if (message == null) return false;
+                envoiSms.envoyer(message);
+                return true;
+            });
         }
     }
 
-    private void envoyerUneFois(UUID tenantId, Notification.Type type, UUID arretId, String destinataire,
-                                Supplier<EmailClient> email) {
-        String cle = Notification.cle(type, arretId);
+    private void uneFois(UUID tenantId, Notification.Canal canal, Notification.Type type, UUID arretId,
+                         String destinataire, BooleanSupplier envoi) {
+        String cle = Notification.cle(canal, type, arretId);
         if (notifications.existsByCle(cle)) {
             log.debug("Notification {} déjà envoyée", cle);
             return;
         }
-        // Si l'envoi échoue, l'exception remonte : Kafka représentera l'événement plus tard
-        messagerie.envoyer(email.get());
+        if (!envoi.getAsBoolean()) {
+            return;
+        }
         try {
-            notifications.save(new Notification(tenantId, cle, type, destinataire, Instant.now()));
+            notifications.save(new Notification(tenantId, cle, canal, type, destinataire, Instant.now()));
         } catch (DataIntegrityViolationException e) {
             log.debug("Notification {} enregistrée en parallèle", cle);
         }
     }
 
+    /** Le client de la commande, s'il peut être prévenu (e-mail ou portable). */
     private ContactClient contact(UUID tenantId, UUID commandeId) {
         ContactClient contact = commandes.contactsDesCommandes(tenantId, List.of(commandeId)).get(commandeId);
-        return contact == null || contact.email() == null ? null : contact;
+        return contact == null || (contact.email() == null && contact.telephone() == null) ? null : contact;
     }
 
     /** La photo est un plus : si le stockage ne répond pas, l'e-mail part sans elle. */

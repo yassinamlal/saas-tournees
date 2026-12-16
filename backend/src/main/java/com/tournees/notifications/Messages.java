@@ -23,7 +23,8 @@ final class Messages {
 
     /** « Votre livraison est prévue lundi 14 décembre vers 10:30 ». */
     static EmailClient livraisonPrevue(String destinataire, String entreprise, String client, String adresse,
-                                       LocalDate date, Instant eta, LocalTime debutCreneau, LocalTime finCreneau) {
+                                       LocalDate date, Instant eta, LocalTime debutCreneau, LocalTime finCreneau,
+                                       String lienSuivi) {
         String quand = JOUR.format(date);
         String heure = eta != null ? " vers " + HEURE.format(eta.atZone(PARIS)) : "";
         String creneau = creneau(debutCreneau, finCreneau);
@@ -35,7 +36,7 @@ final class Messages {
         }
         lignes.add("Adresse de livraison : " + adresse);
         lignes.add("Vous recevrez un e-mail dès que la livraison sera faite.");
-        return email(destinataire, entreprise, "Livraison prévue " + quand + heure, lignes, null);
+        return email(destinataire, entreprise, "Livraison prévue " + quand + heure, lignes, lienSuivi, null);
     }
 
     /** « Votre commande a été livrée », avec la photo prise par le chauffeur. */
@@ -53,7 +54,7 @@ final class Messages {
         if (photo != null) {
             lignes.add("La photo prise par notre chauffeur à la livraison est jointe à cet e-mail.");
         }
-        return email(destinataire, entreprise, "Votre commande a été livrée", lignes, photo);
+        return email(destinataire, entreprise, "Votre commande a été livrée", lignes, null, photo);
     }
 
     /**
@@ -79,7 +80,7 @@ final class Messages {
                 return null;
             }
         }
-        return email(destinataire, entreprise, "Livraison non effectuée", lignes, null);
+        return email(destinataire, entreprise, "Livraison non effectuée", lignes, null, null);
     }
 
     static String creneau(LocalTime debut, LocalTime fin) {
@@ -89,16 +90,23 @@ final class Messages {
         return null;
     }
 
+    /** @param lienSuivi nul : pas de lien vers la page de suivi */
     private static EmailClient email(String destinataire, String entreprise, String sujet, List<String> lignes,
-                                     PieceJointe pieceJointe) {
+                                     String lienSuivi, PieceJointe pieceJointe) {
         String signature = "— " + entreprise;
-        String texte = String.join("\n\n", lignes) + "\n\n" + signature
+        String suivi = lienSuivi == null ? "" : "\n\nSuivre ma livraison en direct : " + lienSuivi;
+        String texte = String.join("\n\n", lignes) + suivi + "\n\n" + signature
             + "\n\nCet e-mail est envoyé automatiquement, merci de ne pas y répondre.";
         StringBuilder html = new StringBuilder("""
             <!DOCTYPE html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#1d2430;line-height:1.5">
             """);
         for (String ligne : lignes) {
             html.append("<p>").append(HtmlUtils.htmlEscape(ligne)).append("</p>\n");
+        }
+        if (lienSuivi != null) {
+            html.append("<p><a href=\"").append(HtmlUtils.htmlEscape(lienSuivi))
+                .append("\" style=\"display:inline-block;background:#2563eb;color:#fff;padding:10px 18px;")
+                .append("border-radius:6px;text-decoration:none\">Suivre ma livraison en direct</a></p>\n");
         }
         html.append("<p>").append(HtmlUtils.htmlEscape(signature)).append("</p>\n")
             .append("<p style=\"color:#5b6676;font-size:12px\">Cet e-mail est envoyé automatiquement, ")

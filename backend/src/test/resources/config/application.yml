@@ -1,5 +1,7 @@
 # Réglages des tests, ajoutés à ceux de src/main/resources/application.yml.
 # Les notifications (consommateur Kafka + SMTP) ne tournent que dans NotificationsTest.
 tournees:
+  sms:
+    fournisseur: aucun
   notifications:
     actives: false

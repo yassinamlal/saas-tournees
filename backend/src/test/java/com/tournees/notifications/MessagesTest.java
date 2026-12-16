@@ -14,14 +14,16 @@ class MessagesTest {
     void annonceLeJourLHeureEtLeCreneau() {
         var email = Messages.livraisonPrevue("cafe@test.fr", "Primeurs Démo", "Café des Terreaux",
             "5 place des Terreaux, Lyon", LocalDate.of(2026, 12, 14), Instant.parse("2026-12-14T09:30:00Z"),
-            LocalTime.of(10, 0), LocalTime.of(11, 0));
+            LocalTime.of(10, 0), LocalTime.of(11, 0), "http://localhost:4200/ma-livraison/abc");
 
         assertThat(email.sujet()).isEqualTo("Livraison prévue lundi 14 décembre vers 10:30 – Primeurs Démo");
         assertThat(email.nomExpediteur()).isEqualTo("Primeurs Démo");
         assertThat(email.texte())
             .contains("Bonjour Café des Terreaux,")
             .contains("Primeurs Démo vous livrera lundi 14 décembre vers 10:30.")
-            .contains("Créneau demandé : 10:00 – 11:00.");
+            .contains("Créneau demandé : 10:00 – 11:00.")
+            .contains("Suivre ma livraison en direct : http://localhost:4200/ma-livraison/abc");
+        assertThat(email.html()).contains("href=\"http://localhost:4200/ma-livraison/abc\"");
     }
 
     @Test

@@ -1,0 +1,80 @@
+.page {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 2rem;
+}
+
+.entreprise {
+  font-weight: 600;
+  font-size: 1.1rem;
+  margin: 0 0 0.75rem;
+}
+
+.carte {
+  background: #fff;
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  margin-bottom: 1rem;
+
+  p {
+    margin: 0.4rem 0 0;
+  }
+}
+
+.etat {
+  border-left: 6px solid var(--principal);
+
+  h1 {
+    font-size: 1.45rem;
+    margin: 0.2rem 0 0.4rem;
+  }
+}
+
+.etat-LIVREE {
+  border-left-color: var(--succes);
+  background: var(--succes-fond);
+}
+
+.etat-NON_LIVREE,
+.etat-ANNULEE {
+  border-left-color: var(--erreur);
+  background: var(--erreur-fond);
+}
+
+.jour {
+  color: var(--texte-doux);
+  font-size: 0.9rem;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.estimation {
+  font-size: 1.15rem;
+
+  strong {
+    font-size: 1.6rem;
+  }
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.45rem 1rem;
+  margin: 0;
+}
+
+dt {
+  color: var(--texte-doux);
+}
+
+dd {
+  margin: 0;
+}
+
+.pied {
+  text-align: center;
+  font-size: 0.85rem;
+}

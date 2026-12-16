@@ -12,6 +12,8 @@ import {
   PropositionImportIa,
   PropositionTournees,
   RapportImport,
+  SuiviClient,
+  TableauDeBord,
   SuiviDuJour,
   Tournee,
   Vehicule,
@@ -83,6 +85,15 @@ export class Api {
     return this.http.get(`/api/arrets/${id}/${type}`, { responseType: 'blob' });
   }
 
+  tableauDeBord(du: string, au: string): Observable<TableauDeBord> {
+    return this.http.get<TableauDeBord>('/api/tableau-de-bord', { params: { du, au } });
+  }
+
+  /** Page publique du client (sans compte) : le jeton du lien suffit. */
+  suiviClient(jeton: string): Observable<SuiviClient> {
+    return this.http.get<SuiviClient>(`/api/public/suivi/${encodeURIComponent(jeton)}`);
+  }
+
   suivi(date: string): Observable<SuiviDuJour> {
     return this.http.get<SuiviDuJour>('/api/suivi', { params: { date } });
   }
@@ -132,10 +143,16 @@ export function aujourdhui(): string {
   return new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 }
 
-/** Heure à Paris (HH:MM) d'un instant ISO renvoyé par l'API. */
 /** Même règle que le serveur : quelque chose@domaine.extension, sans espace. */
 export const EMAIL_VALIDE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Numéro saisi plausible : chiffres, espaces, points, tirets, parenthèses, « + » ; 10 à 15 chiffres. */
+export function telephoneValide(numero: string): boolean {
+  const chiffres = numero.replace(/\D/g, '');
+  return /^\+?[\d\s.()-]+$/.test(numero.trim()) && chiffres.length >= 10 && chiffres.length <= 15;
+}
+
+/** Heure à Paris (HH:MM) d'un instant ISO renvoyé par l'API. */
 export function heureDe(instant: string | null | undefined): string {
   if (!instant) return '';
   return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(

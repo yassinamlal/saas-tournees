@@ -20,6 +20,8 @@ import java.util.UUID;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jayway.jsonpath.JsonPath;
 import com.tournees.notifications.EmailClient;
+import com.tournees.notifications.EnvoiSms;
+import com.tournees.notifications.SmsClient;
 import com.tournees.notifications.Messagerie;
 import com.tournees.tournees.Evenements.LivraisonValidee;
 import com.tournees.tournees.StockagePhotos;
@@ -62,6 +64,9 @@ class NotificationsTest {
     Messagerie messagerie;
 
     @MockitoBean
+    EnvoiSms envoiSms;
+
+    @MockitoBean
     StockagePhotos stockage;
 
     record Arret(String id, String tourneeId, String commandeId) {
@@ -69,13 +74,17 @@ class NotificationsTest {
 
     /** Commande du jour pour un client avec e-mail, puis sa tournée (ce qui l'annonce au client). */
     Arret arretDuJour(String client, String email) throws Exception {
+        return arretDuJour(client, email, null);
+    }
+
+    Arret arretDuJour(String client, String email, String telephone) throws Exception {
         String aujourdHui = LocalDate.now(ZoneId.of("Europe/Paris")).toString();
         String commande = mvc.perform(post("/api/commandes").with(TourneeFlowTest.gerant())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"clientNom": "%s", "adresse": "5 place des Terreaux, Lyon", "dateLivraison": "%s",
-                     "finCreneau": "11:00", "clientEmail": "%s"}
-                    """.formatted(client, aujourdHui, email)))
+                     "finCreneau": "11:00", "clientEmail": %s, "clientTelephone": %s}
+                    """.formatted(client, aujourdHui, json(email), json(telephone))))
             .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String commandeId = JsonPath.read(commande, "$.id");
         String tournee = mvc.perform(post("/api/tournees").with(TourneeFlowTest.gerant())
@@ -160,5 +169,47 @@ class NotificationsTest {
         verify(messagerie, timeout(DELAI_MS)).envoyer(pour("doublon@client.test", "Votre commande a été livrée"));
         verify(messagerie, after(3_000).times(1)).envoyer(pour("doublon@client.test", "Votre commande a été livrée"));
         verify(messagerie, after(0).times(1)).envoyer(pour("doublon@client.test", "Livraison non effectuée"));
+    }
+
+    static String json(String valeur) {
+        return valeur == null ? "null" : "\"" + valeur + "\"";
+    }
+
+    static SmsClient smsPour(String numero, String debut) {
+        return argThat((SmsClient s) -> s != null && s.destinataire().equals(numero) && s.texte().contains(debut));
+    }
+
+    @Test
+    void unClientSansEmailEstPrevenuParSms() throws Exception {
+        Arret arret = arretDuJour("Notif SMS", null, "06 39 98 00 11");
+
+        verify(envoiSms, timeout(DELAI_MS)).envoyer(smsPour("+33639980011", "livraison prévue"));
+        verify(envoiSms, timeout(DELAI_MS)).envoyer(argThat((SmsClient s) -> s != null
+            && s.texte().contains("/ma-livraison/") && s.texte().startsWith("Primeurs Démo : ")));
+
+        mvc.perform(post("/api/arrets/{id}/incident", arret.id()).with(TourneeFlowTest.chauffeur())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"type\": \"ADRESSE_INTROUVABLE\"}"))
+            .andExpect(status().isOk());
+        verify(envoiSms, timeout(DELAI_MS)).envoyer(smsPour("+33639980011", "n'a pas trouvé votre adresse"));
+        verify(messagerie, after(1_000).never()).envoyer(argThat((EmailClient e) -> e != null && e.sujet().contains("Notif SMS")));
+    }
+
+    @Test
+    void unClientAvecLesDeuxRecoitEmailEtSms() throws Exception {
+        arretDuJour("Notif Deux", "deux@client.test", "+33 6 39 98 00 22");
+
+        verify(messagerie, timeout(DELAI_MS)).envoyer(pour("deux@client.test", "Livraison prévue"));
+        verify(envoiSms, timeout(DELAI_MS)).envoyer(smsPour("+33639980022", "livraison prévue"));
+    }
+
+    @Test
+    void unNumeroInvalideEstRefuseALaSaisie() throws Exception {
+        mvc.perform(post("/api/commandes").with(TourneeFlowTest.gerant())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"clientNom": "Notif Faux", "adresse": "1 rue A, Lyon", "dateLivraison": "2032-01-05",
+                     "clientTelephone": "06 12"}
+                    """))
+            .andExpect(status().isBadRequest());
     }
 }

@@ -19,12 +19,17 @@ export class Auth {
   private readonly roles = signal<string[]>([]);
 
   readonly nom = signal('');
+  /** Page publique (lien de suivi du client) : pas de connexion Keycloak. */
+  readonly publique = signal(estPagePublique(window.location.pathname));
   readonly erreur = signal<string | null>(null);
   readonly connecte = computed(() => this.roles().length > 0 || this.nom() !== '');
   readonly estGerant = computed(() => this.roles().includes('GERANT'));
 
   /** Appelé au démarrage : termine la connexion au retour de Keycloak, ou y envoie l'utilisateur. */
   async demarrer(): Promise<void> {
+    if (this.publique()) {
+      return;
+    }
     this.oauth.configure(authConfig);
     this.oauth.setupAutomaticSilentRefresh();
     this.oauth.events.subscribe(() => this.lireJeton());
@@ -58,6 +63,11 @@ export class Auth {
       (contenu['name'] as string) || (contenu['preferred_username'] as string) || (contenu['email'] as string) || '',
     );
   }
+}
+
+/** Les pages ouvertes par les clients livrés, sans compte. */
+export function estPagePublique(chemin: string): boolean {
+  return chemin.startsWith('/ma-livraison/');
 }
 
 export function decoderJwt(jeton: string): Record<string, unknown> {

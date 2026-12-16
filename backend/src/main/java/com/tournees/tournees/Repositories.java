@@ -14,6 +14,12 @@ interface TourneeRepository extends JpaRepository<Tournee, UUID> {
     List<Tournee> findByTenantIdAndDateTourneeOrderByCreeLe(UUID tenantId, LocalDate date);
 
     Optional<Tournee> findFirstByChauffeurIdAndDateTourneeOrderByCreeLeDesc(UUID chauffeurId, LocalDate date);
+
+    // Tournées d'une période avec leurs arrêts, en une requête (tableau de bord)
+    @org.springframework.data.jpa.repository.Query("""
+        select distinct t from Tournee t left join fetch t.arrets
+        where t.tenantId = :tenantId and t.dateTournee between :du and :au""")
+    List<Tournee> avecArretsEntre(UUID tenantId, LocalDate du, LocalDate au);
 }
 
 interface ArretRepository extends JpaRepository<Arret, UUID> {
@@ -21,6 +27,8 @@ interface ArretRepository extends JpaRepository<Arret, UUID> {
     // Entreprise de l'arrêt, sans charger la tournée
     @org.springframework.data.jpa.repository.Query("select a.tournee.tenantId from Arret a where a.id = :arretId")
     Optional<UUID> tenantDeLArret(UUID arretId);
+
+    Optional<Arret> findByJetonSuivi(String jetonSuivi);
 }
 
 interface PreuveLivraisonRepository extends JpaRepository<PreuveLivraison, UUID> {
@@ -31,6 +39,8 @@ interface PreuveLivraisonRepository extends JpaRepository<PreuveLivraison, UUID>
 interface IncidentRepository extends JpaRepository<Incident, UUID> {
 
     Optional<Incident> findFirstByArretIdOrderByHorodatageDesc(UUID arretId);
+
+    List<Incident> findByArretIdIn(java.util.Collection<UUID> arretIds);
 }
 
 interface PositionChauffeurRepository extends JpaRepository<PositionChauffeur, UUID> {

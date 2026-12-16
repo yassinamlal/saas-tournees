@@ -21,6 +21,7 @@ describe('Tournées : choix du véhicule', () => {
     source: 'MANUELLE',
     notes: null,
     clientEmail: null,
+    clientTelephone: null,
   };
 
   const tourneeExistante: Tournee = {

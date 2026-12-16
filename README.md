@@ -193,6 +193,20 @@ qui vérifie que l'arrêt appartient à l'entreprise).
 Les tuiles viennent des serveurs d'OpenStreetMap, ce qui convient au développement ; en
 production, il faudra un fournisseur de tuiles (MapTiler, Stadia…) ou un serveur de tuiles à soi.
 
+## Tableau de bord
+
+La page **Tableau de bord** du back-office résume une période (aujourd'hui, 7 jours, 30 jours
+ou des dates choisies, 92 jours au plus) : `GET /api/tableau-de-bord?du=…&au=…`.
+
+- **Taux de réussite** : livrées / (livrées + non livrées).
+- **Dans le créneau** : part des livraisons faites dans le créneau demandé par le client.
+- **Écart moyen** : minutes entre l'heure prévue par l'optimisation et l'heure de livraison
+  (retard ou avance).
+- Livraisons par jour (livrées, non livrées, en attente), motifs des livraisons non faites,
+  et les mêmes indicateurs pour chaque chauffeur.
+
+Les arrêts annulés ne comptent pas.
+
 ## Notifications des clients
 
 Le client livré reçoit un e-mail si sa commande porte une adresse e-mail (champ du
@@ -216,6 +230,34 @@ garde sans rien envoyer sur Internet. Les clients de démo ont l'adresse fictive
 `contact@client-demo.test`. Pour couper les envois : `tournees.notifications.actives=false`.
 En production, renseigne `MAIL_HOST`, `MAIL_PORT` et les identifiants SMTP d'un fournisseur
 (Brevo, Mailjet, Amazon SES…) dans `spring.mail`.
+
+**SMS** : si la commande porte un portable (champ du formulaire, colonne `telephone` du CSV, ou
+trouvé par l'import IA), le client reçoit aussi un SMS court pour chaque étape. Le SMS
+« Livraison prévue » contient le lien de suivi. Les numéros sont enregistrés au format
+international (`06 12 34 56 78` devient `+33612345678`). Chaque canal a sa propre trace dans la
+table `notification` : si l'envoi du SMS échoue, seul le SMS est retenté.
+
+| `tournees.sms.fournisseur` | Effet |
+| --- | --- |
+| `mailpit` (par défaut) | le SMS arrive dans Mailpit comme un e-mail adressé à `33612345678@sms.test` |
+| `brevo` | vrais SMS via l'API de Brevo ; clé dans la variable `BREVO_API_KEY` |
+| `aucun` | pas de SMS |
+
+Le nom affiché à la place du numéro se règle avec `tournees.sms.expediteur` (11 lettres ou
+chiffres au plus). Les clients de démo ont un numéro de la plage réservée à la fiction
+(`06 39 98 00 00`).
+
+L'e-mail « Livraison prévue » contient un **lien de suivi** vers une page publique du
+back-office, sans compte : `http://localhost:4200/ma-livraison/{jeton}`. Le client y voit
+l'avancement (prévue, en route, livrée, non livrée), le nombre de livraisons avant la sienne
+et l'heure d'arrivée estimée. Cette heure est celle de l'optimisation, décalée du retard (ou
+de l'avance) pris au dernier arrêt terminé ; la page s'actualise chaque minute. Rien n'y
+apparaît sur le chauffeur ni sur les autres clients.
+
+- Chaque arrêt a son jeton aléatoire de 256 bits (colonne `stop.jeton_suivi`) : c'est lui
+  qui donne accès à la route publique `GET /api/public/suivi/{jeton}`.
+- Le lien ne montre plus rien 7 jours après la date de la tournée.
+- En production, `SUIVI_CLIENT_URL` donne l'adresse publique de la page.
 
 Les messages Kafka sont du JSON lisible, avec un en-tête `evenement` qui donne leur type
 (ex. `LivraisonValidee`) : c'est ce qui permet de décoder un topic qui transporte plusieurs
@@ -267,4 +309,5 @@ vers Spring Boot 4 demandera d'adapter quelques dépendances.
 3. Semaines 5–6 : optimisation Timefold + OSRM ✅.
 4. Semaines 7–8 : app chauffeur (tournée, navigation, photo, incident, GPS) ✅ — reste à
    l'essayer sur un vrai téléphone. Carte de suivi des chauffeurs dans le back-office ✅.
-5. Notifications des clients par e-mail ✅ (SMS à ajouter derrière l'interface `Messagerie`).
+5. Notifications des clients par e-mail et SMS ✅, avec lien de suivi en direct ✅.
+   Tableau de bord du gérant ✅.

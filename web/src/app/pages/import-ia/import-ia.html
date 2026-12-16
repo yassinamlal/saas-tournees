@@ -100,6 +100,11 @@
               <input type="email" [(ngModel)]="l.clientEmail" (ngModelChange)="modifie()" maxlength="254"
                      [class.invalide]="l.clientEmail.trim() && !emailValide(l.clientEmail)" />
             </label>
+            <label>
+              Portable du client
+              <input type="tel" [(ngModel)]="l.clientTelephone" (ngModelChange)="modifie()" maxlength="30"
+                     [class.invalide]="l.clientTelephone.trim() && !telephoneValide(l.clientTelephone)" />
+            </label>
             <label class="pleine">
               Notes
               <textarea rows="2" [(ngModel)]="l.notes"></textarea>

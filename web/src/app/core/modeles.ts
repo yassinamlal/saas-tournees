@@ -16,6 +16,8 @@ export interface Commande {
   notes: string | null;
   /** E-mail du client, pour le prévenir de sa livraison. */
   clientEmail: string | null;
+  /** Portable du client (+33…), pour le prévenir par SMS. */
+  clientTelephone: string | null;
 }
 
 /** Corps de POST /api/commandes et des commandes confirmées par l'import IA. */
@@ -27,6 +29,7 @@ export interface CreerCommande {
   finCreneau?: string | null;
   notes?: string | null;
   clientEmail?: string | null;
+  clientTelephone?: string | null;
 }
 
 export interface RapportImport {
@@ -44,8 +47,50 @@ export interface CommandeProposee {
   finCreneau: string | null;
   notes: string | null;
   clientEmail: string | null;
+  clientTelephone: string | null;
   complete: boolean;
   alertes: string[];
+}
+
+/** Tableau de bord du gérant : GET /api/tableau-de-bord?du=&au=. Taux en % (0–100). */
+export interface Indicateurs {
+  tournees: number;
+  arrets: number;
+  livrees: number;
+  nonLivrees: number;
+  enAttente: number;
+  tauxReussite: number | null;
+  ponctualite: number | null;
+  /** Minutes entre l'heure prévue et la livraison : positif = retard. */
+  ecartMoyenMinutes: number | null;
+}
+
+export interface TableauDeBord {
+  du: string;
+  au: string;
+  totaux: Indicateurs;
+  parJour: { date: string; livrees: number; nonLivrees: number; enAttente: number }[];
+  echecsParMotif: { motif: string; nombre: number }[];
+  parChauffeur: { chauffeurId: string; nom: string; indicateurs: Indicateurs }[];
+}
+
+/** Page publique du client : GET /api/public/suivi/{jeton}. */
+export type EtatSuiviClient = 'PREVUE' | 'EN_ROUTE' | 'LIVREE' | 'NON_LIVREE' | 'ANNULEE' | string;
+
+export interface SuiviClient {
+  entreprise: string;
+  clientNom: string;
+  adresse: string;
+  date: string;
+  debutCreneau: string | null;
+  finCreneau: string | null;
+  etat: EtatSuiviClient;
+  heureEstimee: string | null;
+  arretsAvant: number;
+  livreeLe: string | null;
+  nomReceptionnaire: string | null;
+  motifEchec: string | null;
+  misAJourLe: string;
 }
 
 export interface PropositionImportIa {
@@ -81,6 +126,8 @@ export interface Arret {
   eta: string | null;
   statut: string;
   livreLe: string | null;
+  /** Jeton du lien de suivi envoyé au client. */
+  jetonSuivi?: string;
 }
 
 export interface Tournee {

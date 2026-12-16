@@ -15,10 +15,14 @@ class Notification {
 
     enum Type { LIVRAISON_PREVUE, LIVREE, ECHEC }
 
+    enum Canal { EMAIL, SMS }
+
     @Id
     private UUID id;
     private UUID tenantId;
     private String cle;
+    @Enumerated(EnumType.STRING)
+    private Canal canal;
     @Enumerated(EnumType.STRING)
     private Type type;
     private String destinataire;
@@ -27,17 +31,22 @@ class Notification {
     protected Notification() {
     }
 
-    Notification(UUID tenantId, String cle, Type type, String destinataire, Instant envoyeeLe) {
+    Notification(UUID tenantId, String cle, Canal canal, Type type, String destinataire, Instant envoyeeLe) {
         this.id = UUID.randomUUID();
         this.tenantId = tenantId;
         this.cle = cle;
+        this.canal = canal;
         this.type = type;
         this.destinataire = destinataire;
         this.envoyeeLe = envoyeeLe;
     }
 
-    /** Une seule notification de chaque type par arrêt (ou par commande pour l'annonce). */
-    static String cle(Type type, UUID id) {
-        return type + ":" + id;
+    /**
+     * Une seule notification de chaque type, par canal et par arrêt. La clé des e-mails garde
+     * son format d'origine (« LIVREE:… ») pour reconnaître ceux déjà envoyés.
+     */
+    static String cle(Canal canal, Type type, UUID arretId) {
+        String cle = type + ":" + arretId;
+        return canal == Canal.EMAIL ? cle : canal + ":" + cle;
     }
 }

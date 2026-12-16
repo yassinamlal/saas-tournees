@@ -1,0 +1,59 @@
+<div class="page">
+  @if (introuvable()) {
+    <section class="carte">
+      <h1>Lien de suivi introuvable</h1>
+      <p class="doux">Ce lien n'existe pas ou a expiré (il reste valable 7 jours après la livraison).</p>
+    </section>
+  } @else if (suivi(); as s) {
+    <p class="entreprise">{{ s.entreprise }}</p>
+    <section class="carte etat" [class]="'etat etat-' + s.etat">
+      <p class="jour">Livraison du {{ jour(s.date) }}</p>
+      <h1>{{ titre(s) }}</h1>
+
+      @if (enAttente()) {
+        @if (s.heureEstimee) {
+          <p class="estimation">
+            Arrivée estimée vers <strong>{{ heure(s.heureEstimee) }}</strong>
+          </p>
+        }
+        @if (detailAttente(s); as d) {
+          <p>{{ d }}</p>
+        }
+      }
+      @if (s.etat === 'LIVREE' && s.nomReceptionnaire) {
+        <p>Reçue par {{ s.nomReceptionnaire }}.</p>
+      }
+      @if (s.etat === 'NON_LIVREE') {
+        <p>{{ messagesEchec[s.motifEchec ?? ''] ?? 'Nous allons vous recontacter.' }}</p>
+      }
+    </section>
+
+    <section class="carte">
+      <dl>
+        <dt>Pour</dt>
+        <dd>{{ s.clientNom }}</dd>
+        <dt>Adresse</dt>
+        <dd>{{ s.adresse }}</dd>
+        @if (creneau(s.debutCreneau, s.finCreneau); as c) {
+          <dt>Créneau demandé</dt>
+          <dd>{{ c }}</dd>
+        }
+      </dl>
+    </section>
+
+    <p class="pied doux">
+      Mis à jour à {{ heure(s.misAJourLe) }}@if (enAttente()) {, actualisé automatiquement}.
+    </p>
+  } @else if (erreur()) {
+    <section class="carte">
+      <h1>Suivi momentanément indisponible</h1>
+      <p class="doux">Réessayez dans quelques instants.</p>
+      <button type="button" (click)="charger(jeton())">Réessayer</button>
+    </section>
+  } @else {
+    <p class="doux">Chargement…</p>
+  }
+  @if (erreur() && suivi()) {
+    <p class="alerte erreur">Connexion perdue : les informations affichées ne sont peut-être plus à jour.</p>
+  }
+</div>
