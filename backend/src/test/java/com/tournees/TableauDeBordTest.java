@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.tournees.tournees.StockagePhotos;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -14,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Tableau de bord du gérant, sur une date que seul ce test utilise. */
@@ -26,6 +28,10 @@ class TableauDeBordTest {
 
     @Autowired
     MockMvc mvc;
+
+    /** Pas de MinIO pendant les tests : l'envoi des preuves passe par une doublure. */
+    @MockitoBean
+    StockagePhotos stockage;
 
     String commande(String nom) throws Exception {
         return JsonPath.read(mvc.perform(post("/api/commandes").with(TourneeFlowTest.gerant())
