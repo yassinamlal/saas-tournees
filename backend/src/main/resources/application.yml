@@ -1,5 +1,9 @@
 server:
   port: 8080
+  # Kubernetes : finir les requêtes en cours avant l'arrêt du pod
+  shutdown: graceful
+  # Derrière le load balancer (HTTPS terminé en amont) : respecter X-Forwarded-Proto/Host
+  forward-headers-strategy: framework
 
 spring:
   application:
@@ -46,9 +50,15 @@ spring:
       value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
 
   # Notifications des clients : Mailpit en développement (http://localhost:8025)
+  # En production : SMTP réel (Amazon SES, Brevo…) avec authentification et STARTTLS
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
 
   security:
     oauth2:
@@ -78,7 +88,7 @@ tournees:
   notifications:
     # false : aucun e-mail n'est envoyé (le consommateur Kafka ne démarre pas)
     actives: true
-    expediteur: notifications@tournees.local
+    expediteur: ${NOTIFICATIONS_EXPEDITEUR:notifications@tournees.local}
   ia:
     # Import IA des commandes. Identifiants : ANTHROPIC_API_KEY ou « ant auth login ».
     modele: claude-opus-5-5
@@ -106,6 +116,11 @@ management:
     web:
       exposure:
         include: health,info,modulith
+  endpoint:
+    health:
+      # /actuator/health/liveness et /readiness pour les sondes Kubernetes
+      probes:
+        enabled: true
 
 springdoc:
   swagger-ui:

@@ -1,16 +1,39 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthConfig, OAuthService } from 'angular-oauth2-oidc';
 
+/**
+ * Réglages lus au démarrage dans /config.json : le même build sert en local, en staging et en
+ * production. En conteneur, ce fichier est écrit au lancement à partir des variables d'environnement
+ * (web/docker/config.sh).
+ */
+export interface ConfigurationWeb {
+  /** URL du realm Keycloak, par exemple https://auth.exemple.fr/realms/tournees */
+  keycloak: string;
+}
+
+export const CONFIGURATION_LOCALE: ConfigurationWeb = { keycloak: 'http://localhost:8081/realms/tournees' };
+
+export async function lireConfiguration(chargeur: typeof fetch = fetch): Promise<ConfigurationWeb> {
+  try {
+    const reponse = await chargeur('/config.json', { cache: 'no-store' });
+    if (!reponse.ok) return CONFIGURATION_LOCALE;
+    const config = (await reponse.json()) as Partial<ConfigurationWeb>;
+    return { ...CONFIGURATION_LOCALE, ...config };
+  } catch {
+    return CONFIGURATION_LOCALE;
+  }
+}
+
 /** Connexion Keycloak : realm « tournees », client public « back-office » (code + PKCE). */
 export const authConfig: AuthConfig = {
-  issuer: 'http://localhost:8081/realms/tournees',
+  issuer: CONFIGURATION_LOCALE.keycloak,
   clientId: 'back-office',
   responseType: 'code',
   scope: 'openid profile email',
   redirectUri: window.location.origin + '/',
   postLogoutRedirectUri: window.location.origin + '/',
-  // Keycloak en local répond en http
-  requireHttps: false,
+  // http accepté seulement pour localhost (Keycloak de développement) ; HTTPS exigé ailleurs
+  requireHttps: 'remoteOnly',
 };
 
 @Injectable({ providedIn: 'root' })
@@ -30,7 +53,8 @@ export class Auth {
     if (this.publique()) {
       return;
     }
-    this.oauth.configure(authConfig);
+    const config = await lireConfiguration();
+    this.oauth.configure({ ...authConfig, issuer: config.keycloak });
     this.oauth.setupAutomaticSilentRefresh();
     this.oauth.events.subscribe(() => this.lireJeton());
     try {
@@ -43,7 +67,11 @@ export class Auth {
         window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
       }
     } catch {
-      this.erreur.set('Keycloak injoignable : lance « docker compose up -d » dans infra/');
+      this.erreur.set(
+        location.hostname === 'localhost'
+          ? 'Keycloak injoignable : lance « docker compose up -d » dans infra/'
+          : 'Service de connexion injoignable, réessaie dans un instant',
+      );
     }
   }
 

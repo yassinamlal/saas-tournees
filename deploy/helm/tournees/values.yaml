@@ -1,0 +1,69 @@
+# Valeurs par défaut. Un fichier par environnement les complète : values-staging.yaml, values-production.yaml.
+#
+# Ce chart ne déploie que l'application. Les services suivants sont fournis à côté
+# (services gérés AWS ou autres charts) : PostgreSQL, Kafka, Keycloak, stockage S3, SMTP.
+
+images:
+  # Registre des images, par exemple 123456789012.dkr.ecr.eu-west-3.amazonaws.com
+  registre: ""
+  # Vide : appVersion du chart. La CI passe le SHA du commit.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Adresse publique du back-office (sert aussi au lien de suivi envoyé aux clients)
+domaine: tournees.exemple.fr
+
+# URL publique du realm Keycloak (back-office et vérification des jetons par le backend)
+keycloakUrl: https://auth.exemple.fr/realms/tournees
+
+serviceAccount:
+  # Sur EKS : eks.amazonaws.com/role-arn pour donner au backend l'accès S3 sans clé (IRSA)
+  annotations: {}
+
+backend:
+  image: tournees-backend
+  replicas: 2
+  resources:
+    requests: { cpu: 250m, memory: 768Mi }
+    limits: { memory: 1Gi }
+  autoscaling:
+    enabled: false
+    min: 2
+    max: 5
+    cpuCible: 70
+  # Réglages non secrets, passés en variables d'environnement (noms Spring Boot)
+  config:
+    SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tournees
+    SPRING_DATASOURCE_USERNAME: tournees
+    SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    TOURNEES_STOCKAGE_URL: https://s3.eu-west-3.amazonaws.com
+    TOURNEES_STOCKAGE_BUCKET: tournees-preuves
+    MAIL_HOST: email-smtp.eu-west-3.amazonaws.com
+    MAIL_PORT: "587"
+    MAIL_AUTH: "true"
+    MAIL_STARTTLS: "true"
+    NOTIFICATIONS_EXPEDITEUR: notifications@exemple.fr
+    SMS_FOURNISSEUR: brevo
+    TOURNEES_OSRM_URL: ""
+    # Swagger désactivé hors développement
+    SPRINGDOC_API_DOCS_ENABLED: "false"
+    SPRINGDOC_SWAGGER_UI_ENABLED: "false"
+  # Secret Kubernetes créé à côté du chart (jamais dans Git), lu en variables d'environnement.
+  # Clés attendues : SPRING_DATASOURCE_PASSWORD, TOURNEES_STOCKAGE_UTILISATEUR,
+  # TOURNEES_STOCKAGE_MOTDEPASSE, MAIL_USERNAME, MAIL_PASSWORD, BREVO_API_KEY, ANTHROPIC_API_KEY
+  secret: tournees-backend
+
+web:
+  image: tournees-web
+  replicas: 2
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 128Mi }
+
+ingress:
+  enabled: true
+  # alb : AWS Load Balancer Controller sur EKS ; nginx ou traefik ailleurs (k3s)
+  className: alb
+  annotations: {}
+  # Certificat TLS sous forme de Secret (cert-manager…). Sur AWS, le certificat ACM passe par les annotations.
+  tlsSecret: ""

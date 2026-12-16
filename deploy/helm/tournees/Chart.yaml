@@ -1,0 +1,7 @@
+apiVersion: v2
+name: tournees
+description: Backend et back-office de la plateforme de tournées de livraison
+type: application
+version: 0.1.0
+# Tag des images par défaut ; la CI le remplace par le SHA du commit (--set images.tag=…)
+appVersion: "0.1.0"

@@ -1,0 +1,63 @@
+{{- $sel := dict "racine" . "composant" "web" -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-web
+  labels:
+    {{- include "tournees.labels" . | nindent 4 }}
+    app.kubernetes.io/name: web
+spec:
+  replicas: {{ .Values.web.replicas }}
+  selector:
+    matchLabels:
+      {{- include "tournees.selecteur" $sel | nindent 6 }}
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels:
+        {{- include "tournees.labels" . | nindent 8 }}
+        app.kubernetes.io/name: web
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 101
+        runAsGroup: 101
+      containers:
+        - name: web
+          image: {{ include "tournees.image" (dict "racine" . "nom" .Values.web.image) }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          env:
+            - name: KEYCLOAK_URL
+              value: {{ .Values.keycloakUrl | quote }}
+          ports:
+            - { name: http, containerPort: 8080 }
+          securityContext:
+            {{- include "tournees.securiteConteneur" . | nindent 12 }}
+          livenessProbe:
+            httpGet: { path: /sante, port: http }
+          readinessProbe:
+            httpGet: { path: /sante, port: http }
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.web.resources | nindent 12 }}
+          volumeMounts:
+            # config.json, PID et fichiers temporaires de nginx
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 16Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-web
+  labels:
+    {{- include "tournees.labels" . | nindent 4 }}
+  annotations:
+    alb.ingress.kubernetes.io/healthcheck-path: /sante
+spec:
+  selector:
+    {{- include "tournees.selecteur" $sel | nindent 4 }}
+  ports:
+    - { name: http, port: 80, targetPort: http }

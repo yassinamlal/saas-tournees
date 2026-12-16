@@ -193,6 +193,11 @@ qui vérifie que l'arrêt appartient à l'entreprise).
 Les tuiles viennent des serveurs d'OpenStreetMap, ce qui convient au développement ; en
 production, il faudra un fournisseur de tuiles (MapTiler, Stadia…) ou un serveur de tuiles à soi.
 
+## Déploiement
+
+Images Docker, chart Helm et pipeline GitHub Actions vers AWS (ECR + EKS) : voir
+[deploy/README.md](deploy/README.md).
+
 ## Tableau de bord
 
 La page **Tableau de bord** du back-office résume une période (aujourd'hui, 7 jours, 30 jours

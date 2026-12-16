@@ -1,9 +1,8 @@
 name: Back-office
 
 on:
-  push:
-    branches: [main]
-    paths: ["web/**", ".github/workflows/web.yml"]
+  # Sur main, ces tests sont lancés par deploiement.yml, avant la construction des images
+  workflow_call:
   pull_request:
     paths: ["web/**", ".github/workflows/web.yml"]
 

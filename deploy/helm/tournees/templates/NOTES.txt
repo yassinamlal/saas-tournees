@@ -1,0 +1,6 @@
+Tournées {{ .Values.images.tag | default .Chart.AppVersion }} déployé dans {{ .Release.Namespace }}.
+
+Back-office : https://{{ .Values.domaine }}
+Suivi des pods : kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+
+Le Secret « {{ .Values.backend.secret }} » doit exister dans ce namespace avant le déploiement.
