@@ -34,12 +34,13 @@ public record TourneeView(
         LocalTime finCreneau,
         Instant eta,
         StatutArret statut,
-        Instant livreLe) {
+        Instant livreLe,
+        String jetonSuivi) {
 
         static ArretView of(Arret arret) {
             return new ArretView(arret.getId(), arret.getRang(), arret.getCommandeId(), arret.getClientNom(),
                 arret.getAdresse(), arret.getDebutCreneau(), arret.getFinCreneau(), arret.getEta(),
-                arret.getStatut(), arret.getLivreLe());
+                arret.getStatut(), arret.getLivreLe(), arret.getJetonSuivi());
         }
     }
 }

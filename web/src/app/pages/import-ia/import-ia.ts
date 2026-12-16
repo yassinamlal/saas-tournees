@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import { Api, EMAIL_VALIDE, heure, messageErreur } from '../../core/api';
+import { Api, EMAIL_VALIDE, heure, messageErreur, telephoneValide } from '../../core/api';
 import { CreerCommande, PropositionImportIa, RapportImport } from '../../core/modeles';
 
 /** Une proposition de l'IA, modifiable par le gérant avant confirmation. */
@@ -16,6 +16,7 @@ export interface LigneProposee {
   finCreneau: string;
   notes: string;
   clientEmail: string;
+  clientTelephone: string;
   alertes: string[];
 }
 
@@ -28,6 +29,7 @@ export function problemeLigne(l: LigneProposee): string | null {
   if (!l.dateLivraison) return 'Date manquante';
   if (l.debutCreneau && l.finCreneau && l.debutCreneau >= l.finCreneau) return 'Créneau incohérent';
   if (l.clientEmail.trim() && !EMAIL_VALIDE.test(l.clientEmail.trim())) return 'E-mail invalide';
+  if (l.clientTelephone.trim() && !telephoneValide(l.clientTelephone)) return 'Portable invalide';
   return null;
 }
 
@@ -41,6 +43,7 @@ export function versLignes(proposition: PropositionImportIa): LigneProposee[] {
     finCreneau: heure(c.finCreneau),
     notes: c.notes ?? '',
     clientEmail: c.clientEmail ?? '',
+    clientTelephone: c.clientTelephone ?? '',
     alertes: c.alertes,
   }));
 }
@@ -54,6 +57,7 @@ export function versCommande(l: LigneProposee): CreerCommande {
     finCreneau: l.finCreneau || null,
     notes: l.notes.trim() || null,
     clientEmail: l.clientEmail.trim() || null,
+    clientTelephone: l.clientTelephone.trim() || null,
   };
 }
 
@@ -69,6 +73,7 @@ export class ImportIa {
   protected readonly typesAcceptes = TYPES_ACCEPTES;
   protected readonly probleme = problemeLigne;
   protected readonly emailValide = (email: string) => EMAIL_VALIDE.test(email.trim());
+  protected readonly telephoneValide = telephoneValide;
 
   protected texte = '';
   protected readonly fichier = signal<File | null>(null);

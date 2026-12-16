@@ -65,6 +65,16 @@ spring:
       republish-outstanding-events-on-restart: true
 
 tournees:
+  suivi-client:
+    # Page publique du back-office ouverte par le lien des e-mails (+ jeton de l'arrêt)
+    url: ${SUIVI_CLIENT_URL:http://localhost:4200/ma-livraison/}
+  sms:
+    # mailpit : les SMS arrivent dans Mailpit (développement) ; brevo : vrais SMS ; aucun
+    fournisseur: ${SMS_FOURNISSEUR:mailpit}
+    # Nom affiché à la place du numéro (11 lettres ou chiffres au plus, sans accent)
+    expediteur: Livraison
+    brevo:
+      cle: ${BREVO_API_KEY:}
   notifications:
     # false : aucun e-mail n'est envoyé (le consommateur Kafka ne démarre pas)
     actives: true

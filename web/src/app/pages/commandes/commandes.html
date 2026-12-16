@@ -23,6 +23,11 @@
         <input type="email" name="clientEmail" [(ngModel)]="nouvelle.clientEmail" maxlength="254"
                placeholder="pour le prévenir de sa livraison" email />
       </label>
+      <label>
+        Portable du client
+        <input type="tel" name="clientTelephone" [(ngModel)]="nouvelle.clientTelephone" maxlength="30"
+               placeholder="pour le prévenir par SMS" />
+      </label>
       <label class="large">
         Adresse de livraison *
         <input name="adresse" [(ngModel)]="nouvelle.adresse" required maxlength="500" />
@@ -80,6 +85,9 @@
             {{ c.clientNom }}
             @if (c.clientEmail) {
               <span class="doux email" [title]="'Prévenu par e-mail : ' + c.clientEmail">✉</span>
+            }
+            @if (c.clientTelephone) {
+              <span class="doux telephone" [title]="'Prévenu par SMS : ' + c.clientTelephone">☎</span>
             }
           </td>
           <td>{{ c.adresse }}</td>

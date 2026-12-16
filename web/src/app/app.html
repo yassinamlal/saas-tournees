@@ -1,7 +1,11 @@
+@if (auth.publique()) {
+  <router-outlet />
+} @else {
 <header class="entete">
   <span class="marque">Tournées</span>
   @if (auth.estGerant()) {
     <nav>
+      <a routerLink="/tableau-de-bord" routerLinkActive="actif">Tableau de bord</a>
       <a routerLink="/commandes" routerLinkActive="actif">Commandes</a>
       <a routerLink="/import-csv" routerLinkActive="actif">Import CSV</a>
       <a routerLink="/import-ia" routerLinkActive="actif">Import IA</a>
@@ -31,3 +35,4 @@
     <p>Connexion en cours…</p>
   }
 </main>
+}

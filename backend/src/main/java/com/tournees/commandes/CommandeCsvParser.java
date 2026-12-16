@@ -50,6 +50,8 @@ final class CommandeCsvParser {
         Map.entry("consignes", "notes"),
         Map.entry("email", "email"), Map.entry("e_mail", "email"), Map.entry("mail", "email"),
         Map.entry("courriel", "email"), Map.entry("email_client", "email"),
+        Map.entry("telephone", "telephone"), Map.entry("tel", "telephone"), Map.entry("portable", "telephone"),
+        Map.entry("mobile", "telephone"), Map.entry("telephone_client", "telephone"),
         Map.entry("latitude", "latitude"), Map.entry("lat", "latitude"),
         Map.entry("longitude", "longitude"), Map.entry("lng", "longitude"), Map.entry("lon", "longitude"));
 
@@ -109,12 +111,13 @@ final class CommandeCsvParser {
             Double longitude = l.nombre("longitude");
             String notes = l.texte("notes");
             String email = l.email("email");
+            String telephone = l.telephone("telephone");
 
             if (debut != null && fin != null && !debut.isBefore(fin)) {
                 erreurs.add(new ErreurLigne(ligne.numero(), "Le début du créneau doit être avant la fin"));
             }
             if (!l.aDesErreurs()) {
-                commandes.add(new CreerCommande(client, adresse, latitude, longitude, date, debut, fin, notes, email));
+                commandes.add(new CreerCommande(client, adresse, latitude, longitude, date, debut, fin, notes, email, telephone));
             }
         }
         return new Analyse(donnees.size(), commandes, erreurs);
@@ -147,6 +150,15 @@ final class CommandeCsvParser {
             }
             String valeur = ligne.valeurs().get(index).strip();
             return valeur.isEmpty() ? null : valeur;
+        }
+
+        String telephone(String champ) {
+            try {
+                return NumeroTelephone.normaliser(texte(champ));
+            } catch (IllegalArgumentException e) {
+                erreur(e.getMessage());
+                return null;
+            }
         }
 
         String email(String champ) {

@@ -20,6 +20,8 @@ public record ExtractionIa(
         String clientNom,
         @JsonPropertyDescription("Adresse e-mail du client livré si elle figure dans le document (pas celle de l'expéditeur du message s'il est différent du client), \"\" sinon")
         String clientEmail,
+        @JsonPropertyDescription("Numéro de téléphone (portable de préférence) du client livré s'il figure dans le document, tel qu'écrit, \"\" sinon")
+        String clientTelephone,
         @JsonPropertyDescription("Adresse de livraison complète, telle qu'écrite : numéro, rue, code postal, ville. \"\" si absente")
         String adresse,
         @JsonPropertyDescription("Date de livraison au format AAAA-MM-JJ, \"\" si inconnue")

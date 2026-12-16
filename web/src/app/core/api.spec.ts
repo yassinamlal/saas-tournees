@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-import { heure, messageErreur } from './api';
+import { heure, messageErreur, telephoneValide } from './api';
 import { decoderJwt } from './auth';
 
 describe('messageErreur', () => {
@@ -32,5 +32,15 @@ describe('decoderJwt', () => {
     const octets = new TextEncoder().encode(JSON.stringify(contenu));
     const base64url = btoa(String.fromCharCode(...octets)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     expect(decoderJwt(`entete.${base64url}.signature`)).toEqual(contenu);
+  });
+});
+
+describe('telephoneValide', () => {
+  it('accepte les formats courants et refuse les numéros trop courts', () => {
+    expect(telephoneValide('06 12 34 56 78')).toBe(true);
+    expect(telephoneValide('+33 6 12 34 56 78')).toBe(true);
+    expect(telephoneValide('06.12.34.56.78')).toBe(true);
+    expect(telephoneValide('06 12')).toBe(false);
+    expect(telephoneValide('appelle-moi')).toBe(false);
   });
 });

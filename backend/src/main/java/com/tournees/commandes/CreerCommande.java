@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Size;
  * Le client livré est retrouvé par son nom et son adresse, ou créé s'il n'existe pas.
  *
  * @param clientEmail facultatif : sert à prévenir le client de sa livraison
+ * @param clientTelephone facultatif : portable du client, pour le prévenir par SMS
  */
 public record CreerCommande(
     @NotBlank @Size(max = 200) String clientNom,
@@ -23,5 +24,6 @@ public record CreerCommande(
     LocalTime debutCreneau,
     LocalTime finCreneau,
     String notes,
-    @Email @Size(max = 254) String clientEmail) {
+    @Email @Size(max = 254) String clientEmail,
+    @Size(max = 30) String clientTelephone) {
 }

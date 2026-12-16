@@ -141,6 +141,10 @@ public class CommandeService {
         if (email != null) {
             client.definirEmail(email);
         }
+        String telephone = telephone(demande.clientTelephone());
+        if (telephone != null) {
+            client.definirTelephone(telephone);
+        }
 
         Commande commande = commandes.save(new Commande(tenantId, client.getId(), demande.dateLivraison(),
             demande.debutCreneau(), demande.finCreneau(), source, demande.notes()));
@@ -173,7 +177,8 @@ public class CommandeService {
         for (Commande commande : trouvees) {
             Client client = clientsParId.get(commande.getClientId());
             if (client != null) {
-                resultat.put(commande.getId(), new ContactClient(client.getNom(), client.getAdresse(), client.getEmail()));
+                resultat.put(commande.getId(), new ContactClient(client.getNom(), client.getAdresse(), client.getEmail(),
+                    client.getTelephone()));
             }
         }
         return resultat;
@@ -261,5 +266,13 @@ public class CommandeService {
         return liste.stream()
             .map(c -> CommandeView.of(c, clientsParId.get(c.getClientId())))
             .toList();
+    }
+
+    private static String telephone(String saisi) {
+        try {
+            return NumeroTelephone.normaliser(saisi);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
     }
 }

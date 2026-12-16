@@ -139,4 +139,20 @@ class CommandeCsvParserTest {
         assertThat(analyse.erreurs()).singleElement()
             .satisfies(e -> assertThat(e.message()).isEqualTo("Adresse e-mail invalide « pas-un-email »"));
     }
+
+    @Test
+    void litLeTelephoneDuClient() {
+        var analyse = analyser("""
+            Client;Adresse;Date;Téléphone
+            Café A;1 rue A, Lyon;15/12/2026;06 12 34 56 78
+            Café B;2 rue B, Lyon;15/12/2026;
+            Café C;3 rue C, Lyon;15/12/2026;0612
+            """);
+
+        assertThat(analyse.commandes()).hasSize(2);
+        assertThat(analyse.commandes().get(0).clientTelephone()).isEqualTo("+33612345678");
+        assertThat(analyse.commandes().get(1).clientTelephone()).isNull();
+        assertThat(analyse.erreurs()).singleElement()
+            .satisfies(e -> assertThat(e.message()).isEqualTo("Numéro de téléphone invalide « 0612 »"));
+    }
 }

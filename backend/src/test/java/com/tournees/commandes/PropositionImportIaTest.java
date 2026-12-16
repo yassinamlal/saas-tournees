@@ -15,7 +15,7 @@ class PropositionImportIaTest {
     static final LocalDate AUJOURDHUI = LocalDate.of(2026, 12, 12);
 
     static CommandeExtraite extraite(String client, String adresse, String date, String debut, String fin) {
-        return new CommandeExtraite(client, "", adresse, date, debut, fin, "", List.of());
+        return new CommandeExtraite(client, "", "", adresse, date, debut, fin, "", List.of());
     }
 
     static PropositionImportIa.CommandeProposee convertir(CommandeExtraite brute) {
@@ -24,7 +24,7 @@ class PropositionImportIaTest {
 
     @Test
     void convertitUneCommandeCompleteSansAlerte() {
-        var c = convertir(new CommandeExtraite(" Boulangerie Martin ", "", "3 rue Neuve, 69001 Lyon", "2026-12-14",
+        var c = convertir(new CommandeExtraite(" Boulangerie Martin ", "", "", "3 rue Neuve, 69001 Lyon", "2026-12-14",
             "08:00", "10:30", "2 caisses de pain", List.of()));
 
         assertThat(c.complete()).isTrue();
@@ -38,7 +38,7 @@ class PropositionImportIaTest {
 
     @Test
     void garderLesAlertesDeLIaEtSignalerLesManques() {
-        var c = convertir(new CommandeExtraite("Café du Port", "", "", "", "", "", "",
+        var c = convertir(new CommandeExtraite("Café du Port", "", "", "", "", "", "", "",
             List.of("Date déduite de « demain »", " ")));
 
         assertThat(c.complete()).isFalse();
@@ -95,11 +95,11 @@ class PropositionImportIaTest {
 
     @Test
     void lEmailProposeParLIaEstNormaliseOuEcarte() {
-        var valide = convertir(new CommandeExtraite("Café", " Julie@Cafe.FR ", "1 rue A, Lyon", "2026-12-14", "", "", "",
+        var valide = convertir(new CommandeExtraite("Café", " Julie@Cafe.FR ", "", "1 rue A, Lyon", "2026-12-14", "", "", "",
             List.of()));
         assertThat(valide.clientEmail()).isEqualTo("julie@cafe.fr");
 
-        var invalide = convertir(new CommandeExtraite("Café", "julie at cafe", "1 rue A, Lyon", "2026-12-14", "", "",
+        var invalide = convertir(new CommandeExtraite("Café", "julie at cafe", "", "1 rue A, Lyon", "2026-12-14", "", "",
             "", List.of()));
         assertThat(invalide.clientEmail()).isNull();
         assertThat(invalide.complete()).isTrue();

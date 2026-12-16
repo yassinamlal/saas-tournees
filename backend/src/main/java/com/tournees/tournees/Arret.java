@@ -1,7 +1,9 @@
 package com.tournees.tournees;
 
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.LocalTime;
+import java.util.Base64;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -39,6 +41,7 @@ public class Arret {
     private StatutArret statut;
 
     private Instant livreLe;
+    private String jetonSuivi;
 
     protected Arret() {
     }
@@ -55,7 +58,17 @@ public class Arret {
         this.finCreneau = finCreneau;
         this.eta = eta;
         this.statut = StatutArret.PLANIFIE;
+        this.jetonSuivi = nouveauJeton();
     }
+
+    /** 256 bits aléatoires en base64url : le lien de suivi ne peut pas être deviné. */
+    private static String nouveauJeton() {
+        byte[] octets = new byte[32];
+        ALEA.nextBytes(octets);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(octets);
+    }
+
+    private static final SecureRandom ALEA = new SecureRandom();
 
     /** @return false si l'arrêt était déjà livré (envoi rejoué par l'app hors ligne) */
     boolean livrer(Instant horodatage) {
@@ -119,5 +132,10 @@ public class Arret {
 
     public Instant getLivreLe() {
         return livreLe;
+    }
+
+    /** Jeton du lien de suivi public du client. */
+    public String getJetonSuivi() {
+        return jetonSuivi;
     }
 }

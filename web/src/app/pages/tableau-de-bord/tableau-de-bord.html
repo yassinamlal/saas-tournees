@@ -1,0 +1,189 @@
+<div class="entete-page">
+  <h1>Tableau de bord</h1>
+  <div class="filtres" role="group" aria-label="Période">
+    <button type="button" class="choix" [class.actif]="periode() === 'jour'" (click)="choisir('jour')">Aujourd'hui</button>
+    <button type="button" class="choix" [class.actif]="periode() === 'semaine'" (click)="choisir('semaine')">7 jours</button>
+    <button type="button" class="choix" [class.actif]="periode() === 'mois'" (click)="choisir('mois')">30 jours</button>
+    <label class="date">Du <input type="date" [(ngModel)]="du" (change)="datesModifiees()" /></label>
+    <label class="date">au <input type="date" [(ngModel)]="au" (change)="datesModifiees()" /></label>
+  </div>
+</div>
+
+@if (erreur(); as e) {
+  <p class="alerte erreur">{{ e }}</p>
+}
+
+@if (donnees(); as t) {
+  <div class="indicateurs" [class.estompe]="chargement()">
+    <div class="tuile">
+      <span class="etiquette">Taux de réussite</span>
+      <span class="valeur hero">{{ pourcent(t.totaux.tauxReussite) }}</span>
+      <span class="detail">livrées sur les livraisons terminées</span>
+    </div>
+    <div class="tuile">
+      <span class="etiquette">Livraisons</span>
+      <span class="valeur">{{ t.totaux.arrets }}</span>
+      <span class="detail">{{ t.totaux.tournees }} tournée{{ t.totaux.tournees > 1 ? 's' : '' }}</span>
+    </div>
+    <div class="tuile">
+      <span class="etiquette">Livrées</span>
+      <span class="valeur">{{ t.totaux.livrees }}</span>
+      <span class="detail">{{ t.totaux.enAttente }} en attente</span>
+    </div>
+    <div class="tuile">
+      <span class="etiquette">Non livrées</span>
+      <span class="valeur">{{ t.totaux.nonLivrees }}</span>
+    </div>
+    <div class="tuile">
+      <span class="etiquette">Dans le créneau</span>
+      <span class="valeur">{{ pourcent(t.totaux.ponctualite) }}</span>
+      <span class="detail">des livraisons avec créneau</span>
+    </div>
+    <div class="tuile">
+      <span class="etiquette">Écart moyen</span>
+      <span class="valeur petite">{{ ecart(t.totaux.ecartMoyenMinutes) }}</span>
+      <span class="detail">par rapport à l'heure prévue</span>
+    </div>
+  </div>
+
+  <div class="grille" [class.estompe]="chargement()">
+    <section class="carte graphique">
+      <h2>Livraisons par jour</h2>
+      <ul class="legende">
+        <li><span class="pastille-couleur livrees"></span>Livrées</li>
+        <li><span class="pastille-couleur non-livrees"></span>Non livrées</li>
+        <li><span class="pastille-couleur en-attente"></span>En attente</li>
+      </ul>
+      <div class="trace">
+        <div class="axe">
+          @for (g of axe(); track g) {
+            <span class="graduation" [style.bottom.%]="(100 * g) / axeMax()">{{ g }}</span>
+          }
+        </div>
+        <div class="zone">
+          @for (g of axe(); track g) {
+            <div class="ligne-grille" [style.bottom.%]="(100 * g) / axeMax()"></div>
+          }
+          <div class="colonnes">
+            @for (j of t.parJour; track j.date; let i = $index) {
+              <div
+                class="jour"
+                tabindex="0"
+                [attr.aria-label]="jourLong(j.date) + ' : ' + accord(j.livrees, 'livrée', 'livrées') + ', ' + accord(j.nonLivrees, 'non livrée', 'non livrées') + ', ' + j.enAttente + ' en attente'"
+                (mouseenter)="survol.set(i)"
+                (mouseleave)="survol.set(null)"
+                (focus)="survol.set(i)"
+                (blur)="survol.set(null)"
+              >
+                <div class="pile">
+                  @if (j.enAttente) {
+                    <div class="segment en-attente" [style.height.%]="hauteur(j.enAttente)"></div>
+                  }
+                  @if (j.nonLivrees) {
+                    <div class="segment non-livrees" [style.height.%]="hauteur(j.nonLivrees)"></div>
+                  }
+                  @if (j.livrees) {
+                    <div class="segment livrees" [style.height.%]="hauteur(j.livrees)"></div>
+                  }
+                </div>
+                @if (survol() === i) {
+                  <div class="infobulle" role="tooltip">
+                    <strong>{{ jourLong(j.date) }}</strong>
+                    <span><span class="pastille-couleur livrees"></span>{{ accord(j.livrees, 'livrée', 'livrées') }}</span>
+                    <span><span class="pastille-couleur non-livrees"></span>{{ accord(j.nonLivrees, 'non livrée', 'non livrées') }}</span>
+                    <span><span class="pastille-couleur en-attente"></span>{{ j.enAttente }} en attente</span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+      <div class="etiquettes-jours">
+        @for (j of t.parJour; track j.date; let i = $index) {
+          <span>{{ i % pasEtiquettes() === 0 ? jourCourt(j.date) : '' }}</span>
+        }
+      </div>
+      <details>
+        <summary>Voir les chiffres par jour</summary>
+        <table>
+          <thead>
+            <tr><th>Jour</th><th class="nombre">Livrées</th><th class="nombre">Non livrées</th><th class="nombre">En attente</th></tr>
+          </thead>
+          <tbody>
+            @for (j of t.parJour; track j.date) {
+              <tr>
+                <td>{{ jourLong(j.date) }}</td>
+                <td class="nombre">{{ j.livrees }}</td>
+                <td class="nombre">{{ j.nonLivrees }}</td>
+                <td class="nombre">{{ j.enAttente }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </details>
+    </section>
+
+    <section class="carte">
+      <h2>Motifs des livraisons non faites</h2>
+      @if (t.echecsParMotif.length === 0) {
+        <p class="doux">Aucune livraison manquée sur la période.</p>
+      } @else {
+        <ul class="motifs">
+          @for (m of t.echecsParMotif; track m.motif) {
+            <li>
+              <span class="nom">{{ motifs[m.motif] ?? m.motif }}</span>
+              <span class="barre-motif">
+                <span class="remplissage" [style.width.%]="(100 * m.nombre) / motifMax()"></span>
+                <span class="nombre">{{ m.nombre }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+
+  <section class="carte" [class.estompe]="chargement()">
+    <h2>Par chauffeur</h2>
+    @if (t.parChauffeur.length === 0) {
+      <p class="doux">Aucune tournée sur la période.</p>
+    } @else {
+      <table class="chauffeurs">
+        <thead>
+          <tr>
+            <th>Chauffeur</th>
+            <th class="nombre">Tournées</th>
+            <th class="nombre">Livraisons</th>
+            <th class="nombre">Livrées</th>
+            <th class="nombre">Non livrées</th>
+            <th>Réussite</th>
+            <th class="nombre">Dans le créneau</th>
+            <th>Écart moyen</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of t.parChauffeur; track c.chauffeurId) {
+            <tr>
+              <td>{{ c.nom }}</td>
+              <td class="nombre">{{ c.indicateurs.tournees }}</td>
+              <td class="nombre">{{ c.indicateurs.arrets }}</td>
+              <td class="nombre">{{ c.indicateurs.livrees }}</td>
+              <td class="nombre">{{ c.indicateurs.nonLivrees }}</td>
+              <td>
+                <span class="jauge">
+                  <span class="piste"><span class="rempli" [style.width.%]="c.indicateurs.tauxReussite ?? 0"></span></span>
+                  {{ pourcent(c.indicateurs.tauxReussite) }}
+                </span>
+              </td>
+              <td class="nombre">{{ pourcent(c.indicateurs.ponctualite) }}</td>
+              <td>{{ ecart(c.indicateurs.ecartMoyenMinutes) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+} @else if (chargement()) {
+  <p class="doux">Chargement…</p>
+}

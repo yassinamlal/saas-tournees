@@ -3,6 +3,11 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'commandes' },
   {
+    path: 'tableau-de-bord',
+    title: 'Tableau de bord',
+    loadComponent: () => import('./pages/tableau-de-bord/tableau-de-bord').then((m) => m.TableauDeBordPage),
+  },
+  {
     path: 'commandes',
     title: 'Commandes',
     loadComponent: () => import('./pages/commandes/commandes').then((m) => m.Commandes),
@@ -31,6 +36,12 @@ export const routes: Routes = [
     path: 'vehicules',
     title: 'Véhicules',
     loadComponent: () => import('./pages/vehicules/vehicules').then((m) => m.Vehicules),
+  },
+  {
+    // Page publique du client livré (lien des e-mails), sans connexion
+    path: 'ma-livraison/:jeton',
+    title: 'Suivi de ma livraison',
+    loadComponent: () => import('./pages/ma-livraison/ma-livraison').then((m) => m.MaLivraison),
   },
   { path: '**', redirectTo: 'commandes' },
 ];

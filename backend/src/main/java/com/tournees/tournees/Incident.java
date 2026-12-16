@@ -45,6 +45,10 @@ class Incident {
         this.horodatage = horodatage;
     }
 
+    UUID getArretId() {
+        return arretId;
+    }
+
     Type getType() {
         return type;
     }

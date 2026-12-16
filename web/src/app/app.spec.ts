@@ -5,9 +5,10 @@ import { provideRouter } from '@angular/router';
 import { App } from './app';
 import { Auth } from './core/auth';
 
-function fausseAuth(roles: string[], nom = 'Gérant Démo') {
+function fausseAuth(roles: string[], nom = 'Gérant Démo', publique = false) {
   const r = signal(roles);
   return {
+    publique: signal(publique),
     nom: signal(nom),
     erreur: signal<string | null>(null),
     connecte: computed(() => r().length > 0),
@@ -30,7 +31,7 @@ describe('App', () => {
   it('affiche le menu et le nom du gérant', async () => {
     const page = await afficher(fausseAuth(['GERANT']));
     const liens = Array.from(page.querySelectorAll('nav a')).map((a) => a.textContent?.trim());
-    expect(liens).toEqual(['Commandes', 'Import CSV', 'Import IA', 'Tournées', 'Suivi', 'Véhicules']);
+    expect(liens).toEqual(['Tableau de bord', 'Commandes', 'Import CSV', 'Import IA', 'Tournées', 'Suivi', 'Véhicules']);
     expect(page.querySelector('.utilisateur')?.textContent).toContain('Gérant Démo');
   });
 
@@ -45,5 +46,11 @@ describe('App', () => {
     auth.erreur.set('Keycloak injoignable');
     const page = await afficher(auth);
     expect(page.querySelector('.alerte.erreur')?.textContent).toContain('Keycloak injoignable');
+  });
+
+  it("montre une page de client sans l'en-tête ni la connexion du back-office", async () => {
+    const page = await afficher(fausseAuth([], '', true));
+    expect(page.querySelector('header')).toBeNull();
+    expect(page.textContent).not.toContain('Connexion en cours');
   });
 });

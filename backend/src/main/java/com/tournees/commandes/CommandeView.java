@@ -18,7 +18,8 @@ public record CommandeView(
     StatutCommande statut,
     SourceCommande source,
     String notes,
-    String clientEmail) {
+    String clientEmail,
+    String clientTelephone) {
 
     static CommandeView of(Commande commande, Client client) {
         return new CommandeView(
@@ -32,6 +33,7 @@ public record CommandeView(
             commande.getStatut(),
             commande.getSource(),
             commande.getNotes(),
-            client.getEmail());
+            client.getEmail(),
+            client.getTelephone());
     }
 }
