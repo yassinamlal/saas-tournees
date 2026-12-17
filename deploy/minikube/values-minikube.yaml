@@ -1,0 +1,42 @@
+# Déploiement local sur minikube : voir deploy/minikube/README.md.
+# L'application tourne dans le cluster ; Postgres, Keycloak, MinIO et Mailpit restent ceux de
+# infra/docker-compose.yml, joints depuis les pods par host.minikube.internal.
+# Kafka tourne dans le cluster (kafka.yaml) : celui de docker compose n'annonce que localhost.
+
+images:
+  tag: local
+  # Images chargées par « minikube image load », jamais téléchargées
+  pullPolicy: Never
+
+# Ouvert par « kubectl port-forward » sur http://localhost:4400 (localhost : contexte sécurisé, PKCE possible)
+domaine: localhost
+protocole: http
+urlPublique: http://localhost:4400
+# Le navigateur parle au Keycloak de docker compose
+keycloakUrl: http://localhost:8081/realms/tournees
+
+backend:
+  replicas: 1
+  config:
+    # Base séparée de celle du backend de développement
+    SPRING_DATASOURCE_URL: jdbc:postgresql://host.minikube.internal:5433/tournees_minikube
+    SPRING_DATASOURCE_USERNAME: tournees
+    SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    # Les jetons portent iss=http://localhost:8081/… (adresse vue par le navigateur) ;
+    # le backend lit les clés de signature par l'adresse joignable depuis le pod
+    SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://host.minikube.internal:8081/realms/tournees/protocol/openid-connect/certs
+    TOURNEES_STOCKAGE_URL: http://host.minikube.internal:9000
+    TOURNEES_STOCKAGE_BUCKET: preuves-minikube
+    MAIL_HOST: host.minikube.internal
+    MAIL_PORT: "1025"
+    MAIL_AUTH: "false"
+    MAIL_STARTTLS: "false"
+    NOTIFICATIONS_EXPEDITEUR: notifications@tournees.local
+    SMS_FOURNISSEUR: mailpit
+    TOURNEES_OSRM_URL: ""
+
+web:
+  replicas: 1
+
+ingress:
+  className: nginx

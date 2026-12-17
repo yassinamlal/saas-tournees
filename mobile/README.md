@@ -61,9 +61,45 @@ adb reverse tcp:8081 tcp:8081
 Connexion avec `chauffeur@demo.fr` / `demo`. Il faut une tournée **publiée pour aujourd'hui**
 pour ce chauffeur (back-office : Tournées → Optimiser → Valider, à la date du jour).
 
-Les adresses sont dans `shared/src/commonMain/.../Config.kt`. Le http en clair n'est autorisé
-que dans la version de développement (`composeApp/src/debug/AndroidManifest.xml`) ; en
-production, le backend et Keycloak devront être en https.
+Le http en clair n'est autorisé que dans la version de développement
+(`composeApp/src/debug/AndroidManifest.xml`).
+
+### Avec le backend déployé sur minikube
+
+Arrêter le backend de développement (il occupe le port 8080), puis faire pointer le port 8080
+du PC vers le cluster (voir `deploy/minikube/README.md`) :
+
+```bash
+kubectl -n ingress-nginx port-forward svc/ingress-nginx-controller 8080:80
+```
+
+Les commandes `adb reverse` ci-dessus restent les mêmes.
+
+## Environnements : local, staging, production
+
+Les adresses du serveur sont choisies **à la compilation**, dans
+`chauffeur/environnements/<environnement>.properties` :
+
+| Environnement | API et Keycloak | Nom de l'app |
+|---|---|---|
+| `local` (par défaut) | `http://localhost:8080`, `:8081` (adb reverse) | Tournées Chauffeur (local) |
+| `staging` | `https://staging.tournees.exemple.fr`, `https://auth.staging…` | Tournées Chauffeur (staging) |
+| `production` | `https://tournees.exemple.fr`, `https://auth.tournees…` | Tournées Chauffeur |
+
+```bash
+./gradlew :composeApp:assembleDebug                              # local
+./gradlew :composeApp:assembleDebug -Penvironnement=staging
+./gradlew :composeApp:assembleRelease -Penvironnement=production
+```
+
+- La tâche `:shared:genererEnvironnement` écrit `Environnement.kt` (dans `shared/build/`),
+  lu par `Config.kt` : le même code sert Android et iOS.
+- Hors `local`, la compilation **refuse une adresse en http** : jamais de jeton ni de photo
+  en clair sur le réseau.
+- Sous Xcode, choisir l'environnement par la variable `ORG_GRADLE_PROJECT_environnement`
+  (réglages du schéma > Run > Arguments > Environment Variables).
+- Les adresses de staging et de production doivent suivre celles de
+  `deploy/helm/tournees/values-*.yaml` ; elles seront à mettre à jour avec le vrai domaine.
 
 ## iOS (sur Mac)
 

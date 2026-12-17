@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -19,6 +20,19 @@ dependencies {
     debugImplementation(libs.compose.uiTooling)
 }
 
+// Même environnement que le module shared : -Penvironnement=local|staging|production
+val environnement = providers.gradleProperty("environnement").getOrElse("local")
+val fichierEnvironnement = rootProject.file("environnements/$environnement.properties").also {
+    if (!it.exists()) {
+        val connus = rootProject.file("environnements").list()?.map { n -> n.removeSuffix(".properties") }?.sorted()
+        throw GradleException("Environnement « $environnement » inconnu : choisir parmi $connus")
+    }
+}
+val nomApplication = Properties().run {
+    fichierEnvironnement.reader(Charsets.UTF_8).use { load(it) }
+    getProperty("nom") ?: "Tournées Chauffeur"
+}
+
 android {
     namespace = "com.tournees.chauffeur.android"
     compileSdk {
@@ -35,6 +49,8 @@ android {
         versionName = "1.0"
         // Retour de Keycloak après la connexion : com.tournees.chauffeur:/oauth2redirect (realm tournees)
         manifestPlaceholders["oidcRedirectScheme"] = "com.tournees.chauffeur"
+        // Nom affiché sous l'icône : « Tournées Chauffeur (staging) »… (voir environnements/)
+        manifestPlaceholders["nomApplication"] = nomApplication
     }
     packaging {
         resources {

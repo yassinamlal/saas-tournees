@@ -12,6 +12,10 @@ images:
 
 # Adresse publique du back-office (sert aussi au lien de suivi envoyé aux clients)
 domaine: tournees.exemple.fr
+# http seulement pour un cluster local (minikube)
+protocole: https
+# Adresse publique complète, si elle diffère de <protocole>://<domaine> (port d'un accès local)
+urlPublique: ""
 
 # URL publique du realm Keycloak (back-office et vérification des jetons par le backend)
 keycloakUrl: https://auth.exemple.fr/realms/tournees
