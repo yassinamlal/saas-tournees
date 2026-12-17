@@ -6,7 +6,7 @@ metadata:
     {{- include "tournees.labels" . | nindent 4 }}
 data:
   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: {{ .Values.keycloakUrl | quote }}
-  SUIVI_CLIENT_URL: {{ printf "https://%s/ma-livraison/" .Values.domaine | quote }}
+  SUIVI_CLIENT_URL: {{ printf "%s/ma-livraison/" (.Values.urlPublique | default (printf "%s://%s" .Values.protocole .Values.domaine)) | quote }}
   {{- range $cle, $valeur := .Values.backend.config }}
   {{ $cle }}: {{ $valeur | toString | quote }}
   {{- end }}

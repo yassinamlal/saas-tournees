@@ -29,6 +29,11 @@ docker run --rm -p 8096:8080 -e KEYCLOAK_URL=http://localhost:8081/realms/tourne
 Le back-office lit l'URL de Keycloak dans `/config.json`, écrit au démarrage du conteneur à partir
 de `KEYCLOAK_URL` : la même image sert en staging et en production.
 
+## Essayer le chart sur minikube
+
+Déploiement complet sur un cluster local, avec le même chart : voir
+[minikube/README.md](minikube/README.md).
+
 ## Brancher AWS (une seule fois)
 
 1. **Dépôts ECR** `tournees-backend` et `tournees-web` (région `eu-west-3`, Paris).

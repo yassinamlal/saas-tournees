@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -6,6 +7,54 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
+}
+
+/**
+ * Adresses du serveur choisies à la compilation : -Penvironnement=local|staging|production
+ * (local par défaut). Valeurs dans mobile/chauffeur/environnements/<environnement>.properties.
+ * Pour Xcode : variable d'environnement ORG_GRADLE_PROJECT_environnement.
+ */
+abstract class GenererEnvironnement : DefaultTask() {
+    @get:Input abstract val environnement: Property<String>
+    @get:InputFile abstract val fichier: RegularFileProperty
+    @get:OutputDirectory abstract val sortie: DirectoryProperty
+
+    @TaskAction
+    fun generer() {
+        val nom = environnement.get()
+        val valeurs = Properties().apply { fichier.get().asFile.reader(Charsets.UTF_8).use { load(it) } }
+        fun valeur(cle: String) = valeurs.getProperty(cle)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: throw GradleException("« $cle » manquant dans ${fichier.get().asFile.name}")
+        val api = valeur("api").trimEnd('/')
+        val keycloak = valeur("keycloak").trimEnd('/')
+        // Hors développement, jamais de jeton ni de photo en clair sur le réseau
+        if (nom != "local") {
+            listOf(api, keycloak).filterNot { it.startsWith("https://") }.forEach {
+                throw GradleException("Environnement $nom : HTTPS obligatoire, « $it » refusé")
+            }
+        }
+        val dossier = sortie.get().asFile.resolve("com/tournees/chauffeur").apply { mkdirs() }
+        dossier.resolve("Environnement.kt").writeText(
+            """
+            |// Généré par la tâche genererEnvironnement (shared/build.gradle.kts) : ne pas modifier.
+            |package com.tournees.chauffeur
+            |
+            |internal object Environnement {
+            |    const val NOM = "$nom"
+            |    const val API = "$api"
+            |    const val KEYCLOAK = "$keycloak"
+            |}
+            |""".trimMargin()
+        )
+    }
+}
+
+val environnementChoisi = providers.gradleProperty("environnement").orElse("local")
+
+val genererEnvironnement = tasks.register<GenererEnvironnement>("genererEnvironnement") {
+    environnement.set(environnementChoisi)
+    fichier.set(environnementChoisi.map { rootProject.layout.projectDirectory.file("environnements/$it.properties") })
+    sortie.set(layout.buildDirectory.dir("generated/environnement/commonMain/kotlin"))
 }
 
 kotlin {
@@ -50,6 +99,9 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
+        }
+        commonMain {
+            kotlin.srcDir(genererEnvironnement.flatMap { it.sortie })
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
