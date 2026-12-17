@@ -2,21 +2,29 @@
 
 | Élément | Fichier |
 |---|---|
-| Image du backend (Spring Boot, sans root) | `backend/Dockerfile` |
-| Image du back-office (nginx, sans root) | `web/Dockerfile`, `web/docker/` |
-| Chart Helm (backend, back-office, ingress, autoscaling) | `deploy/helm/tournees/` |
-| Pipeline CI/CD | `.github/workflows/deploiement.yml`, `.github/actions/deployer/` |
+| Image du backend (Spring Boot, sans root, ARM + Intel) | `backend/Dockerfile` |
+| Image du back-office (nginx, sans root, ARM + Intel) | `web/Dockerfile`, `web/docker/` |
+| Chart Helm de l'application (backend, back-office, ingress, autoscaling) | `deploy/helm/tournees/` |
+| Chart Helm de la plateforme (Postgres, Kafka, MinIO, Keycloak) pour un serveur unique | `deploy/helm/plateforme/` |
+| Pipeline CI/CD | `.github/workflows/deploiement.yml` |
+
+## Où déployer
+
+| Cible | Coût | Guide |
+|---|---|---|
+| **minikube** sur le PC | Gratuit | [minikube/README.md](minikube/README.md) |
+| **Oracle Cloud Always Free** + k3s (serveur ARM) | Gratuit | [oracle/README.md](oracle/README.md) |
+| AWS EKS + services gérés (RDS, S3) | ~150 à 300 $/mois | `values-staging.yaml`, `values-production.yaml` (voir plus bas) |
 
 ## Le pipeline
 
 | Événement | Ce qui se passe |
 |---|---|
-| Pull request | Tests ; lint du chart et construction des images si le déploiement change |
-| Fusion dans `main` | Tests, images poussées dans ECR (tag = SHA du commit), déploiement en **staging** |
-| Tag `v1.2.0` | Déploiement en **production** des images de ce commit, après validation manuelle |
+| Pull request | Tests ; lint des charts et construction des images si le déploiement change |
+| Fusion dans `main` | Tests, images `linux/amd64` + `linux/arm64` poussées sur GitHub Container Registry (tag = SHA du commit), déploiement sur le serveur Oracle si la variable `DOMAINE` est réglée |
 
-La production ne reconstruit jamais d'image : elle déploie celle qui est passée par staging.
 `helm upgrade --atomic` revient tout seul à la version précédente si les nouveaux pods ne démarrent pas.
+Images : `ghcr.io/yassinamlal/tournees-backend` et `ghcr.io/yassinamlal/tournees-web`.
 
 ## Essayer les images en local
 
@@ -27,35 +35,14 @@ docker run --rm -p 8096:8080 -e KEYCLOAK_URL=http://localhost:8081/realms/tourne
 ```
 
 Le back-office lit l'URL de Keycloak dans `/config.json`, écrit au démarrage du conteneur à partir
-de `KEYCLOAK_URL` : la même image sert en staging et en production.
+de `KEYCLOAK_URL` : la même image sert partout.
 
-## Essayer le chart sur minikube
+## Ce que le chart de l'application attend dans le cluster
 
-Déploiement complet sur un cluster local, avec le même chart : voir
-[minikube/README.md](minikube/README.md).
-
-## Brancher AWS (une seule fois)
-
-1. **Dépôts ECR** `tournees-backend` et `tournees-web` (région `eu-west-3`, Paris).
-2. **Fournisseur OIDC GitHub** dans IAM (`token.actions.githubusercontent.com`), puis un rôle
-   que seul ce dépôt peut prendre (condition `repo:yassinamlal/saas-tournees:*`), avec le droit
-   de pousser dans ECR et de lire le cluster EKS. Aucune clé AWS n'est stockée dans GitHub.
-3. **Variables du dépôt** (Settings > Secrets and variables > Actions > Variables) :
-   `AWS_ROLE_ARN`, `AWS_REGION`, puis `EKS_CLUSTER` quand le cluster existe.
-4. **Environnements GitHub** `staging` et `production` ; sur `production`, ajouter des
-   *Required reviewers* pour la validation manuelle.
-
-Tant que `AWS_ROLE_ARN` est vide, la CI construit les images sans les pousser ; tant que
-`EKS_CLUSTER` est vide, elle ne déploie pas.
-
-Les étapes 1 et 2, le cluster EKS, RDS, le bucket S3 et Kafka seront décrits en Terraform (étape suivante).
-
-## Ce que le chart attend dans le cluster
-
-- Un **Secret** `tournees-backend` (jamais dans Git) :
+- Un **Secret** `tournees-backend` (jamais dans Git). Sur Oracle, le script d'installation le crée.
 
   ```bash
-  kubectl -n tournees-staging create secret generic tournees-backend \
+  kubectl -n tournees create secret generic tournees-backend \
     --from-literal=SPRING_DATASOURCE_PASSWORD=… \
     --from-literal=TOURNEES_STOCKAGE_UTILISATEUR=… \
     --from-literal=TOURNEES_STOCKAGE_MOTDEPASSE=… \
@@ -63,8 +50,13 @@ Les étapes 1 et 2, le cluster EKS, RDS, le bucket S3 et Kafka seront décrits e
     --from-literal=BREVO_API_KEY=… --from-literal=ANTHROPIC_API_KEY=…
   ```
 
-- PostgreSQL (RDS), Kafka, Keycloak et un bucket S3 joignables aux adresses de
-  `values-<environnement>.yaml` (les valeurs `À-REMPLIR`).
-- L'**AWS Load Balancer Controller** pour l'ingress `alb` (ou `ingress.className: nginx` ailleurs).
+- PostgreSQL, Kafka, Keycloak et un stockage S3 aux adresses de `values-<cible>.yaml`.
 - Dans Keycloak, le client `back-office` doit autoriser `https://<domaine>/*` en redirection ;
-  le client `dev-cli` et les comptes de démo ne doivent pas exister en production.
+  le client `dev-cli` et les mots de passe `demo` ne doivent pas exister hors du PC.
+
+## Plus tard : AWS EKS
+
+`values-staging.yaml` et `values-production.yaml` visent EKS avec des services gérés (RDS, S3,
+load balancer `alb`). Il faudra alors l'infrastructure (Terraform : VPC, EKS, RDS, S3), un rôle
+IAM pris par GitHub via OIDC, et un job de déploiement par environnement dans le pipeline.
+Les images GHCR fonctionnent aussi sur EKS (ou peuvent être copiées dans ECR).

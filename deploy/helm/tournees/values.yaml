@@ -9,6 +9,8 @@ images:
   # Vide : appVersion du chart. La CI passe le SHA du commit.
   tag: ""
   pullPolicy: IfNotPresent
+  # Registre privé (GHCR d'un dépôt privé…) : noms de Secrets docker-registry
+  pullSecrets: []
 
 # Adresse publique du back-office (sert aussi au lien de suivi envoyé aux clients)
 domaine: tournees.exemple.fr

@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1
 # Image du back-office : fichiers Angular servis par nginx (sans droits root).
 # L'URL de Keycloak est lue au démarrage du conteneur (KEYCLOAK_URL) : la même image sert partout.
+# Multi-architecture : la compilation Angular tourne sur la machine qui construit ($BUILDPLATFORM).
 
-FROM node:24-alpine AS construction
+FROM --platform=$BUILDPLATFORM node:24-alpine AS construction
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci

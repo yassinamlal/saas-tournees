@@ -195,8 +195,8 @@ production, il faudra un fournisseur de tuiles (MapTiler, Stadia…) ou un serve
 
 ## Déploiement
 
-Images Docker, chart Helm et pipeline GitHub Actions vers AWS (ECR + EKS) : voir
-[deploy/README.md](deploy/README.md).
+Images Docker (ARM et Intel), charts Helm et pipeline GitHub Actions. Cibles : minikube sur le PC,
+serveur gratuit Oracle Cloud avec k3s, ou plus tard AWS EKS. Voir [deploy/README.md](deploy/README.md).
 
 ## Tableau de bord
 

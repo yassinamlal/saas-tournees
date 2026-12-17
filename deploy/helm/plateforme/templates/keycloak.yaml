@@ -1,0 +1,112 @@
+{{- $auth := urlParse .Values.urlKeycloak -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-realm
+  labels:
+    {{- include "plateforme.labels" . | nindent 4 }}
+data:
+  # Importé au premier démarrage seulement (un realm existant n'est jamais écrasé)
+  tournees-realm.json: |
+    {{- tpl (.Files.Get "fichiers/tournees-realm.json") . | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  labels:
+    {{- include "plateforme.labels" . | nindent 4 }}
+    app.kubernetes.io/name: keycloak
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: keycloak }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: keycloak }
+      annotations:
+        checksum/realm: {{ tpl (.Files.Get "fichiers/tournees-realm.json") . | sha256sum }}
+    spec:
+      containers:
+        - name: keycloak
+          image: {{ .Values.keycloak.image }}
+          args: ["start", "--import-realm"]
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: gestion, containerPort: 9000 }
+          env:
+            - { name: KC_DB, value: postgres }
+            - { name: KC_DB_URL, value: "jdbc:postgresql://postgres:5432/keycloak" }
+            - { name: KC_DB_USERNAME, value: tournees }
+            - name: KC_DB_PASSWORD
+              {{- include "plateforme.motDePasse" (dict "racine" . "cle" "POSTGRES_PASSWORD") | nindent 14 }}
+            # Adresse publique (émetteur des jetons) ; HTTPS terminé par l'ingress
+            - { name: KC_HOSTNAME, value: {{ .Values.urlKeycloak | quote }} }
+            - { name: KC_HOSTNAME_ADMIN, value: {{ .Values.keycloak.urlAdmin | quote }} }
+            - { name: KC_HTTP_ENABLED, value: "true" }
+            - { name: KC_PROXY_HEADERS, value: xforwarded }
+            - { name: KC_HEALTH_ENABLED, value: "true" }
+            - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin }
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              {{- include "plateforme.motDePasse" (dict "racine" . "cle" "KEYCLOAK_ADMIN_PASSWORD") | nindent 14 }}
+          startupProbe:
+            httpGet: { path: /health/started, port: gestion }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health/ready, port: gestion }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health/live, port: gestion }
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.keycloak.resources | nindent 12 }}
+          volumeMounts:
+            - { name: realm, mountPath: /opt/keycloak/data/import, readOnly: true }
+      volumes:
+        - name: realm
+          configMap: { name: keycloak-realm }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  labels:
+    {{- include "plateforme.labels" . | nindent 4 }}
+spec:
+  selector: { app.kubernetes.io/name: keycloak }
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+{{- if .Values.keycloak.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: keycloak
+  labels:
+    {{- include "plateforme.labels" . | nindent 4 }}
+  {{- with .Values.ingress.clusterIssuer }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ . }}
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.clusterIssuer }}
+  tls:
+    - hosts: [{{ $auth.hostname | quote }}]
+      secretName: keycloak-tls
+  {{- end }}
+  rules:
+    - host: {{ $auth.hostname | quote }}
+      http:
+        paths:
+          # Connexion et jetons seulement : la console d'administration n'est pas publiée
+          - path: /realms
+            pathType: Prefix
+            backend:
+              service: { name: keycloak, port: { name: http } }
+          - path: /resources
+            pathType: Prefix
+            backend:
+              service: { name: keycloak, port: { name: http } }
+{{- end }}

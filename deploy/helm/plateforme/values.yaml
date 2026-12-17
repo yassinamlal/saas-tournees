@@ -1,0 +1,54 @@
+# Services dont l'application a besoin, pour un serveur unique (Oracle Cloud Always Free + k3s).
+# Sur AWS, on les remplace par des services gérés (RDS, S3…) et ce chart n'est pas utilisé.
+#
+# Mots de passe : Secret « plateforme » créé avant l'installation (jamais dans Git), clés
+# POSTGRES_PASSWORD, MINIO_ROOT_USER, MINIO_ROOT_PASSWORD, KEYCLOAK_ADMIN_PASSWORD.
+# Le script deploy/oracle/installer-serveur.sh les génère.
+secret: plateforme
+
+# Adresses publiques (le realm Keycloak autorise la redirection vers urlBackOffice)
+urlBackOffice: https://tournees.exemple.fr
+urlKeycloak: https://auth.tournees.exemple.fr
+
+# Vide : classe de stockage par défaut (local-path sur k3s, standard sur minikube)
+stockageClasse: ""
+
+postgres:
+  image: pgvector/pgvector:pg16
+  taille: 10Gi
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+
+kafka:
+  image: apache/kafka:3.9.1
+  taille: 5Gi
+  resources:
+    requests: { cpu: 100m, memory: 640Mi }
+    limits: { memory: 768Mi }
+
+minio:
+  image: cgr.dev/chainguard/minio:latest
+  taille: 20Gi
+  resources:
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { memory: 512Mi }
+
+keycloak:
+  image: quay.io/keycloak/keycloak:26.0
+  # Comptes gerant@demo.fr et chauffeur@demo.fr (entreprise « Primeurs Démo » de la base),
+  # importés sans mot de passe : le script d'installation leur en donne un aléatoire.
+  comptesDemo: true
+  # Console d'administration non publiée : kubectl port-forward svc/keycloak 8180:8080
+  urlAdmin: http://localhost:8180
+  resources:
+    requests: { cpu: 100m, memory: 512Mi }
+    limits: { memory: 1Gi }
+  ingress:
+    enabled: true
+
+ingress:
+  # traefik : fourni par k3s
+  className: traefik
+  # Certificat Let's Encrypt par cert-manager (vide : pas de HTTPS, pour un essai local)
+  clusterIssuer: letsencrypt

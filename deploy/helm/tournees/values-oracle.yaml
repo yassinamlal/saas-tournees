@@ -1,0 +1,43 @@
+# Serveur unique Oracle Cloud « Always Free » (ARM) avec k3s : voir deploy/oracle/README.md.
+# Les services (Postgres, Kafka, MinIO, Keycloak) viennent du chart deploy/helm/plateforme,
+# installé dans le même namespace : on les joint par leur nom de service.
+
+images:
+  # GitHub Container Registry, alimenté par la CI (images linux/arm64 et linux/amd64)
+  registre: ghcr.io/yassinamlal
+
+# À remplacer par ton domaine (mêmes valeurs dans plateforme et l'app mobile)
+domaine: tournees.exemple.fr
+keycloakUrl: https://auth.tournees.exemple.fr/realms/tournees
+
+backend:
+  replicas: 1
+  config:
+    SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tournees
+    SPRING_DATASOURCE_USERNAME: tournees
+    SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    # Clés de signature lues dans le cluster (l'émetteur reste l'adresse publique)
+    SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/tournees/protocol/openid-connect/certs
+    TOURNEES_STOCKAGE_URL: http://minio:9000
+    TOURNEES_STOCKAGE_BUCKET: preuves-livraison
+    # E-mails par le SMTP gratuit de Brevo (300 par jour) : identifiants dans le Secret
+    # tournees-backend (MAIL_USERNAME, MAIL_PASSWORD), puis passer à "true"
+    TOURNEES_NOTIFICATIONS_ACTIVES: "false"
+    MAIL_HOST: smtp-relay.brevo.com
+    MAIL_PORT: "587"
+    MAIL_AUTH: "true"
+    MAIL_STARTTLS: "true"
+    NOTIFICATIONS_EXPEDITEUR: notifications@tournees.exemple.fr
+    # SMS payants chez tous les fournisseurs : désactivés
+    SMS_FOURNISSEUR: aucun
+
+web:
+  replicas: 1
+
+ingress:
+  # Traefik est fourni par k3s
+  className: traefik
+  annotations:
+    # Certificat Let's Encrypt gratuit, renouvelé automatiquement par cert-manager
+    cert-manager.io/cluster-issuer: letsencrypt
+  tlsSecret: tournees-tls

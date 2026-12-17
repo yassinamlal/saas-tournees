@@ -33,8 +33,8 @@ for image in tournees-backend:local tournees-web:local apache/kafka:3.9.1; do
 done
 
 echo "==> Base tournees_minikube (Postgres de docker compose)"
-docker exec tournees-postgres-1 psql -U tournees -Atc "select 1 from pg_database where datname = 'tournees_minikube'" | grep -q 1 \
-  || docker exec tournees-postgres-1 createdb -U tournees tournees_minikube
+base=$(docker exec tournees-postgres-1 psql -U tournees -Atc "select 1 from pg_database where datname = 'tournees_minikube'")
+[ "$base" = 1 ] || docker exec tournees-postgres-1 createdb -U tournees tournees_minikube
 
 echo "==> Keycloak : redirection vers http://localhost:4400 autorisée"
 kc() { docker exec tournees-keycloak-1 /opt/keycloak/bin/kcadm.sh "$@"; }

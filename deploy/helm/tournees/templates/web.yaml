@@ -19,6 +19,12 @@ spec:
         {{- include "tournees.labels" . | nindent 8 }}
         app.kubernetes.io/name: web
     spec:
+      {{- with .Values.images.pullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
       automountServiceAccountToken: false
       securityContext:
         runAsUser: 101
