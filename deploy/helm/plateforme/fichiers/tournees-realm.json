@@ -1,0 +1,65 @@
+{
+  "realm": "tournees",
+  "displayName": "Tournées",
+  "enabled": true,
+  "sslRequired": "external",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr"],
+  "defaultLocale": "fr",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      { "name": "GERANT", "description": "Gérant ou dispatcher d'une entreprise cliente" },
+      { "name": "CHAUFFEUR", "description": "Chauffeur livreur" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "back-office",
+      "name": "Back-office Angular",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [{{ printf "%s/*" (trimSuffix "/" .Values.urlBackOffice) | quote }}],
+      "webOrigins": [{{ trimSuffix "/" .Values.urlBackOffice | quote }}],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": {{ printf "%s/*" (trimSuffix "/" .Values.urlBackOffice) | quote }}
+      }
+    },
+    {
+      "clientId": "app-chauffeur",
+      "name": "App chauffeur Kotlin Multiplatform",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["com.tournees.chauffeur:/oauth2redirect"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    }
+  ]{{ if .Values.keycloak.comptesDemo }},
+  "users": [
+    {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "username": "gerant@demo.fr",
+      "email": "gerant@demo.fr",
+      "firstName": "Gérant",
+      "lastName": "Démo",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": ["GERANT", "default-roles-tournees"]
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222222",
+      "username": "chauffeur@demo.fr",
+      "email": "chauffeur@demo.fr",
+      "firstName": "Chauffeur",
+      "lastName": "Démo",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": ["CHAUFFEUR", "default-roles-tournees"]
+    }
+  ]{{ end }}
+}
