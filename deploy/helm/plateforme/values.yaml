@@ -41,9 +41,11 @@ keycloak:
   comptesDemo: true
   # Console d'administration non publiée : kubectl port-forward svc/keycloak 8180:8080
   urlAdmin: http://localhost:8180
+  # Le premier démarrage (création des tables + import du realm) dépasse 1 Gi : avec cette
+  # limite, Keycloak était tué en pleine migration et laissait sa base à moitié créée.
   resources:
-    requests: { cpu: 100m, memory: 512Mi }
-    limits: { memory: 1Gi }
+    requests: { cpu: 100m, memory: 1Gi }
+    limits: { memory: 2Gi }
   ingress:
     enabled: true
 
