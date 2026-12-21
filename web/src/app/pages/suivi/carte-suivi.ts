@@ -53,6 +53,9 @@ class CarteLeaflet implements CarteSuivi {
     this.carte = L.map(element, { zoomControl: true }).setView(LYON, 12);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
+      // nginx envoie Referrer-Policy: no-referrer (le lien de suivi porte un jeton), or
+      // OpenStreetMap refuse (403) les tuiles sans Referer : on n'envoie que l'origine du site
+      referrerPolicy: 'strict-origin',
       attribution: '&copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(this.carte);
     this.calque.addTo(this.carte);
